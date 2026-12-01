@@ -4,7 +4,7 @@ Collaborative R&E research. Active track: **T2 — Spatial Traffic Dynamics**, f
 | Need | Canonical entry |
 | --- | --- |
 | Current work and navigation | [Repository and Drive map](docs/REPOSITORY_MAP.md) |
-| Today's experiments and decisions (2026-11-28) | [Daily index](research/t2/analysis/20261128/README.md) |
+| Today's experiments and decisions (2026-12-01) | [Daily index](research/t2/analysis/20261201/README.md) |
 | Core traffic model | [T2 model entry](research/t2/README.md) |
 | Efficiency and network experiments | [Efficiency loop](research/t2/efficiency_loop/README.md) |
 | Exhibition prototypes | [Adaptive Resolution Lab](research/t2/exhibition/adaptive_resolution/README.md) · [RF-CURTAIN](research/t2/exhibition/rf_curtain/README.md) · [Receiver Observation Lab](research/t2/analysis/20261128/receiver_observation_lab.html) |
@@ -12,7 +12,7 @@ Collaborative R&E research. Active track: **T2 — Spatial Traffic Dynamics**, f
 | Original data / release evidence | [Data](https://drive.google.com/drive/folders/1s_n1K4_YzfZqxuBXRITN2l0CjJ4a-IyW) · [Bundles](https://drive.google.com/drive/folders/1oiCJy7Df2rzE_90jFeek15_is55VbqML) |
 | Papers and missing works | [Research OS papers](https://drive.google.com/drive/folders/1D2M4LHcejREhlyp6vTd71xxLLx-6ldUP) · [single missing register](https://drive.google.com/file/d/1NtFbOpy9Mcv_f-f_iIr6adDuZQTyWoy1/view) |
 ## Current evidence boundary
-Receiver component parity and exact static observation decision trees are verified within synthetic models. A previously successful rule failed on a distinct simplified model. Full upstream T2 parity, physical reference, browser acceptance and student-independent testing are open. R3 adaptive schedules tied their strongest fixed-calendar comparator. No field improvement, actual RF measurement, live road control or K047 holdout claim.
+Receiver component parity and exact static observation decision trees are verified within synthetic models. A previously successful rule failed on a distinct simplified model. Restricted shared-link upstream implementation parity is verified; broader topology/physical reference, browser acceptance and student-independent testing are open. Dec 1 prospective selected observation policy tied fixed A on 256 holdout pairs. R3 adaptive schedules tied their strongest fixed-calendar comparator. No field improvement, actual RF measurement, live road control or K047 holdout claim.
 ## Working rules
 - Canonical branch `main`; commit meaningful verified increments as WhoSia, no GitHub Actions. Rust migration excluded by current user decision.
 - Keep executable paths stable until import/link/replay audits pass; one daily index, one active decision pointer. Avoid duplicate folder trees, results and competing registers. 
