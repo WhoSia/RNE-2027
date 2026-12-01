@@ -1,0 +1,5 @@
+{
+  "checks": 1121,
+  "page_errors": [],
+  "scope": "Chromium set_content of standalone HTML (file URL blocked), occupancy IDs and timestep/cost controls; no user or physical acceptance"
+}
