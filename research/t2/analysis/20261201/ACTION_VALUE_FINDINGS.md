@@ -1,0 +1,30 @@
+# 20261201 — Action-value observation: prospective synthetic negative result
+
+## Evidence and scope
+Plan committed before execution at 0e3adb3ee093ae4fad22a57139a43690262a2e17. Recovered four source modules from the November 28 verified ZIP and matched all four blobs to the pinned 1b7b901ffb5361bf8dffc5b243b163c06c5b7577 GitHub source: dual_lane_v11 3fd3596c, spatial_v10 ffbf3fc3, receiving_cells_v15 b078cf21, split_receiver_v1 b91e1549. This is targeted exact-source execution, not a full authenticated checkout, full regression or independent physical validation.
+New 512 paired worlds: 256 train and 256 untouched holdout; eight seed blocks and 32 distinct tape hashes per split (four tapes per seed; not 32 independent experimental units), 1024 complete arm executions, no uncleared arms. The same checkpoint was cloned without mutation for each pair; the two abstract simulated actions have equal aggregate service durations, different order. All pairs satisfy cohort conservation. Fixed costs evaluated on the 900-tick occupancy integral. No new traffic measurements or real road intervention. Train/holdout tape hash intersection empty. Freeze table written before holdout execution; local sequential execution in a single runner, not third-party blinded testing.
+
+| Partition | Training LOSO regret | Holdout regret | Holdout supported rows |
+|---|---:|---:|---:|
+| G (geometry/clock) |1199|481|256|
+| GT (total stock) |1199|481|256|
+| GTH (gate) |1199|481|252|
+| GTR (receiver) |1199|481|256|
+| GTHR (gate+receiver) |1815|481|252|
+| Gzones (coarse zonal counts) |1739|265|220|
+
+Selected G by training-only tie-break, every holdout choice A, exactly equal to train-selected fixed A. Holdout A/B/tie = 234/6/16; train 226/15/15. Fixed B regret 51434. Gzones post-selection diagnostic has 216 fewer regret units than A (44.91% of small regret budget but just 0.02171% of baseline total cost 994904); only one of eight test seed blocks contributes, and training LOSO was worse than fixed. All six B-favorable rows cluster within two test seed blocks; do not treat row counts as independent. Majority and cost-weighted tables coincide in this design. No deployment claim; no cherry-picking Gzones as winner.
+
+## Mathematical audit
+For finite weighted worlds with two feasible actions, d_i=C_A(i)-C_B(i). For observation partition P, the minimum total regret of a deterministic cell-constant policy is
+R(P) = (sum_i |d_i| - sum_{c in P} |sum_{i in c} d_i|)/2
+for unit weights (replace d_i by w_i d_i for nonnegative weights). Derivation: in a cell, fixed A has positive-part sum, fixed B negative-part sum; their minimum equals half of absolute total minus absolute signed sum. Refinement cannot increase this empirical optimum by triangle inequality. Equality iff each old cell's nonzero refined-cell signed sums have the same sign. Mixed signs among individual cases alone do not imply a profitable split. Test partition floor: G/GT/GTH/GTR/GTHR all 481, Gzones 199. These floors use outcomes of the test set and are optimistic retrospective diagnostics, not policy scores. Exhaustive verification of 10,000 tiny signed-loss and binary-refinement assignments passed. No novelty claim for this elementary decision-theoretic identity. Generalization, noisy sensing, cost and dynamic adaptation are separate.
+
+## Prior art and custody
+Current Drive 10_PAPERS has Jiang, Kumar & Garcia (2003), DOI 10.1109/TAC.2003.809144, file 1j1uCoG1Xtk9GT2H2n00EEfmwfEiJu7hs (IEEE pp369–381) and Montanari et al. (2022), DOI 10.1073/pnas.2113750119, file 1JKTFA7sL7Y1-7CdcUQfz1CXA-xjqBZ-o (arXiv 2201.07256v1). Both were acquired between Nov28 and today; retrieved readable full text and examined relevant sections, not page-by-page figures. Jiang defines sensor sufficiency relative to a formal property and coarsening of masks, with mask-monotone versus nonmonotone distinctions. Montanari targets reconstructible state functions using linear-system/structural observability and observer-order design, rather than complete state estimation. Neither establishes our traffic cost benefit; our finite decision regret is distinct from exact state reconstruction and from the specific formal properties in Jiang. User's central ledger already excluded both. Latest live ledger contains 22 entries with numbering gaps 008/009/024; normalized 001–022, BOM/LF, original titles, URLs and tags retained; no new items or deletion, read-back SHA256 f072e9376828afdbed43cbb7065cbbe2c2b86e8b04b328572805ed7d48e33180, zero triple newline. Intake metadata 30 items, no broad promotion/deletion of other research files.
+
+## Reproduction
+[action_value.py](action_value.py), [frozen tables](FROZEN_ACTION_VALUE.json), [result](ACTION_VALUE_RESULT.json), [partition audit](partition_audit.py), [audit output](PARTITION_AUDIT.json). All five Git blobs equal executed/produced local artifacts. [Evidence ZIP](https://drive.google.com/file/d/1vvtX0PEfB_ruX_1tFDDrkNWSqeN1_WBd/view) 30,402 bytes, remote downloaded SHA256 931493fa72171d9332bda94cdf96c321440dfb456a526a20e800fff0e59a4c9c, ten internal hashes and CRC verified. Raw rows SHA256 7a638d221fd90195120f5c53d16cfd46096f2d2c36276d2733e60880d90fc4fd. Five temporary transfer files created by this session trashed after exact Git blob verification.
+
+## Postdecision and next discriminating work
+Prioritize upstream-factor isolation, with new seeds and prospective crossed arrival clock and physical storage/service variations, not re-tuning on these six minority outcomes. Compare action-opportunity mechanisms at a fixed matched checkpoint; distinguish information value from action-set asymmetry. Tabletop independent measurements remain teacher/student-gated. The previous R3 null and P87 transfer failure argue against selecting sensors only by reconstruction fidelity. Need to establish opportunity for improvement before adding sensors. Keep historical paths stable. No Rust, Actions, SUMO, K047, physical measurements, external controller tests or full checkout here.
