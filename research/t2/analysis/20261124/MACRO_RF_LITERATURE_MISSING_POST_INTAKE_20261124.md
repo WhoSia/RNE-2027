@@ -1,4 +1,7 @@
 # Current exact-PDF unlocated register — 2026-11-24 after intake
+
+> **Canonical ledger (synced 2026-12-23):** the single Research OS missing-literature ledger is Google Drive [`00_MISSING_LITERATURE.txt`](https://drive.google.com/file/d/1NtFbOpy9Mcv_f-f_iIr6adDuZQTyWoy1/view). This is the 2026-11-24 post-intake snapshot.
+
 Supersedes 22-row historical register. Seven distinct works newly admitted (eight files incl Mercader author manuscript); 15 remaining. Prior title inventory scope remains; no fresh recursive audit. Details in INTAKE_AGG01_RF_RESEARCH_RECEIPT.md. No other status changed.
 
 | Track | Priority | Score | Original title | Purpose | Origin |
@@ -18,3 +21,11 @@ Supersedes 22-row historical register. Seven distinct works newly admitted (eigh
 | RF | P2 | 0.720 | [Camera-Distributed Fiber Optic Sensing Fusion-Based Vehicle Behavior Estimation for Safe Onramp Merging Support in Mixed Traffic (2026)](https://doi.org/10.1177/03611981261437067) | Independent sensor fusion reference | carry |
 | RF | P2 | 0.690 | [Superlet-Enhanced Distributed Acoustic Sensing for Real-Time Traffic Volume Monitoring and Vehicle Classification (2026)](https://www.sciencedirect.com/science/article/pii/S0030399226006614) | Time-frequency comparative reference | carry |
 | RF | P2 | 0.680 | [A Hybrid Physics-Aware and Self-Supervised Generative Framework for Heterogeneous DFOS Traffic Monitoring (2026)](https://www.sciencedirect.com/science/article/pii/S1474034626006051) | Synthetic data versus physical transfer | carry |
+
+## 2026-12-23 Drive-ledger sync status
+
+Recheck of the 15 rows against live Drive holdings and the Drive ledger:
+
+- **MOVED_TO_DRIVE_LEDGER (5):** Wan et al. (2024) → [003]; Niu, Su & Zhang (2026) → [011]; Dharmaraj, Dias & Hemachandra (2025) → [012]; Zoabi & Haddad (2026) Enhanced queue-based → [013]; Zoabi & Haddad (2025) travel-time delays → [014]. (Numbers are the gap-closed Drive-ledger numbers.)
+- **ACQUIRED (6):** Noaeen et al. (2021) `10_PAPERS` `1TXuVy7qFmFPwc_k9N6F7wmGlOGLVqtwS`; He et al. (2024) `10_PAPERS` `1jAWrzVq2tRYFbbElfERC45mVC0wg1qp5`; Zu et al. (2017) `10_PAPERS` `1Ci0NnrQH4xN4vVFGqbs5L7XawdfknKV6`; Tian et al. (2026) `10_PAPERS` `1te2vDgSvUQTRRJKeQwr3c_XR6Yk6r9xk`; Yi et al. (2026) `10_PAPERS` `1KIBTGZQ-HPhaVF_8UU9nB6tSVgOE_NFb`; Li et al. (2026) `10_PAPERS` `1bpc0oWJvdUY1jJIYVQLb1hHaJHsbMc85`.
+- **NEW_MISSING → Drive ledger (4):** Peng et al. (2026) Intersection Traffic Flow Estimation → [041]; Prasad et al. (2026) Camera-Distributed Fiber Optic Sensing Fusion → [042]; Sun et al. (2026) Superlet-enhanced DAS → [043]; Wang et al. (2026) hybrid physics-aware DFOS → [044].
