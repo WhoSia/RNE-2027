@@ -22,6 +22,7 @@ The threat named in the plan stands: green share G / (G + R) falls as red grows,
 ## Exploratory (not in the plan; not judged)
 - In `fifo` the red effect holds in both scenarios, but a longer green also removes the gain in `two_block` (at red 40, `two_block` cells go from below 0 at green 20 to near or above 0 at green 30), while `one_block` cells keep it. The green count test failed because the `one_block` cells carry it.
 - `bypass` behaves differently: `one_block` keeps the gain in every setting; `two_block` loses it as soon as either green or red grows from (20, 40). So with two lanes the loss is a `two_block` effect sensitive to both lengths, and U0 fails there (4/8 still below at (30, 60), all `one_block`).
+- The timing test already held green share fixed at a third: there, `fifo` below-0 counts at 6 s lost time were 7, 8, 6, 4, 1 of 8 for cycles 45, 50, 60, 70, 90 s, whose reds are 30, 33, 40, 47, 60 s. The gain falls as red grows with share fixed, which fits a red-length effect more than a share effect (seeds 700–759, a different run; not a planned test).
 - The largest losses are `two_block`, p 0.75, (30, 60): +45k and +57k veh·s in `fifo`.
 
 ## Exhibition claim
