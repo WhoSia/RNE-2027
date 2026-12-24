@@ -24,3 +24,9 @@ Scope: steady state, deterministic, one toy network. It is not a simulation resu
 
 - [Plan](service_window/PLAN.md) · [Results](service_window/RESULTS.md): 960 paired model runs. Instantaneous admission sensitivity changes sign with decision-grid phase. Forecast of service opportunity lowers equal-cell mean residence but raises mean blocked-green time; not uniformly beneficial.
 - [Clock-blind plan](service_window/BLIND_PLAN.md) · [Results and vacancy theorem](service_window/BLIND_RESULTS.md): 768 further runs, 192/192 blind/legacy metric identities, 8192 exhaustive finite checks. In no-exit/no-entry parallel cell dynamics, first vacancy at distance d reaches entrance after d ticks: horizon H enables service iff d < H. Separate conditional model theorem, not a claim about real traffic. Frozen C2 gate and decision pointer unchanged.
+
+## CTM junction (Claude, 2026-12-24)
+
+- [ctm.py](ctm/ctm.py): cell transmission model of the same junction. The shared lane keeps vehicle order, so a front vehicle bound for a full link holds every movement behind it (FIFO diverge); optional two-lane pocket. Blocked green ("못 가는 녹색") and blocked-behind seconds are recorded. The shared-lane rules run on it; the "can send" test is fixed to first-cell room (R > 0).
+- [LWR hand checks](ctm/LWR_CHECK.md): red-light shock, start-up wave, storage fill and spillback through the junction all match the CTM within 1 s.
+- [Plan](ctm/PLAN.md) · [Results](ctm/RESULTS.md): 115,200 same-seed runs against the current model. The g1 − g0 sign agrees in 82 % of cells, but the "penalty helps with two blocked links at 5 s" finding mostly does not survive. The old shared-lane gate (blocked-behind ≥ 10 s) is passed at 15 s in 15 of 16 focus cells, so the C2 test can be rerun on the CTM. Current decision pointer unchanged.
