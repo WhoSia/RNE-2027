@@ -373,18 +373,43 @@ def free_flow_profile(j, k, horizon=200):
     return prof
 
 
-def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None):
+def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None, lost_mode="both"):
     """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
 
     test: the "can send" test used by the skip and the tie-break. Fixed default from 2026-12-24 on:
     'entry' (the head vehicle's link has receiving room R > 0 in its first cell now). 'not_full' is
     the test of the earlier T2 runs and is kept only for comparison.
+    lost_mode: 'both' (lost time on every switch), 'into_A' or 'into_B' (only on switches into that
+    approach), 'none' (no lost time). Used by MECH_PLAN.md; 'both' is the earlier behaviour.
 
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
     links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
     app = [SharedApproach(j.approach_cells, j.pocket, j.shared_stopline), SimpleApproach(j.approach_cells)]
-    out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s", "switches"), 0.0)
+    out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s", "switches",
+                         "green_A", "green_B", "switchins_A", "futile_A", "switchins_A_Sred"), 0.0)
+    pending, crossed_a = False, 0.0
+
+    def lost_for(new):
+        if lost_mode == "both":
+            return lost
+        if lost_mode == "none":
+            return 0
+        return lost if (new == 0) == (lost_mode == "into_A") else 0
+
+    def decision_point():
+        nonlocal pending
+        if pending:
+            out["futile_A"] += int(crossed_a <= EPS)
+            pending = False
+
+    def switched(new, t):
+        nonlocal pending, crossed_a
+        out["switches"] += 1
+        if new == 0:
+            out["switchins_A"] += 1
+            out["switchins_A_Sred"] += int(not j.s_link.is_green(t))
+            pending, crossed_a = True, 0.0
     arrived, n_a = [0, 0], 0
     phase, ready_at, switch_at = 0, 0, 0
     for t in range(horizon):
@@ -403,14 +428,17 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
             if t == 0:
                 switch_at = param[0]
             elif t == switch_at:
-                phase, ready_at = 1 - phase, t + lost
+                decision_point()
+                phase = 1 - phase
+                ready_at = t + lost_for(phase)
                 switch_at = t + param[phase]
-                out["switches"] += 1
+                switched(phase, t)
         elif t and t % param == 0:
+            decision_point()
             new = choose(policy, app, links, phase, test)
             if new != phase:
-                phase, ready_at = new, t + lost
-                out["switches"] += 1
+                phase, ready_at = new, t + lost_for(new)
+                switched(new, t)
         green = t >= ready_at
         cap_before = [sum(d for _, d in a.stopline_demand()) for a in app]
         for a_i, a in enumerate(app):
@@ -420,6 +448,9 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
                 links[k].add(x)
             if g:
                 out["green_s"] += 1
+                out["green_A" if a_i == 0 else "green_B"] += 1
+                if a_i == 0:
+                    crossed_a += sum(moved.values())
                 if blocked:
                     out["blocked_s"] += 1
                     if a_i == 0 and not j.pocket:
@@ -434,6 +465,7 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
         if trace is not None:
             trace.append((t, phase, green, tuple(round(L.occupancy(), 6) for L in links.values()),
                           round(app[0].amount(), 6), round(app[1].amount(), 6)))
+    decision_point()
     # conservation per approach and link
     a_in = arrived[0] - app[0].amount()
     assert abs(a_in - links[S].entered - links[T].entered) < 1e-6, "approach A conservation"
