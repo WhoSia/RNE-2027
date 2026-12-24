@@ -22,6 +22,9 @@ P0's sign clause was written from the summary in `../penalty_rhythm/RESULTS.md`.
 ## Exploratory, not pre-registered
 Across all 128 conditions, 25 pass the gate, almost all at 600–700 veh/h or p = 0.75. In those, I is below 0 in 6 and above 0 in 6 (`one_block`: 2 and 6; `two_block`: 4 and 0). Δ_fifo is below 0 in 2 of 25. Nothing here points to a regime where blocking makes the penalty worth using; it is also not a test.
 
+## Related: separate GPT audit of this code
+While this run was going, GPT audited the same code (cee9812) in `../admission_audit/` with its own seeds. It changed only the "can send" test used by the skip and the tie-break, from "link not full" (used here and in all earlier runs) to "cell 0 free", at a 15 s slot. The mean g1 − g0 contrast was positive in all 32 of its cells with the original test and negative in 14 with the other. So the sign of the penalty effect in this model, including the two-blocked-link reversal above, depends on that implementation choice. Any next plan should fix the test in advance and report both.
+
 ## Next (needs its own plan)
 1. A test of C2 that puts the gate where blocking happens: hold the slot fixed at 30–60 s, or use 600–700 veh/h and p = 0.75–0.9, fixed before running.
 2. Why the penalty helps with two blocked links at 5 s and 60 s slots, and not at 15–30 s.
