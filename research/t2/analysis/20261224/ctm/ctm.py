@@ -384,7 +384,7 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     """
     links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
     app = [SharedApproach(j.approach_cells, j.pocket, j.shared_stopline), SimpleApproach(j.approach_cells)]
-    out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s"), 0.0)
+    out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s", "switches"), 0.0)
     arrived, n_a = [0, 0], 0
     phase, ready_at, switch_at = 0, 0, 0
     for t in range(horizon):
@@ -405,10 +405,12 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
             elif t == switch_at:
                 phase, ready_at = 1 - phase, t + lost
                 switch_at = t + param[phase]
+                out["switches"] += 1
         elif t and t % param == 0:
             new = choose(policy, app, links, phase, test)
             if new != phase:
                 phase, ready_at = new, t + lost
+                out["switches"] += 1
         green = t >= ready_at
         cap_before = [sum(d for _, d in a.stopline_demand()) for a in app]
         for a_i, a in enumerate(app):
