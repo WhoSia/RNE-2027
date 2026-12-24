@@ -19,8 +19,8 @@ against the papers line by line):
 * Vehicles that cannot enter the first approach cell wait in an outside queue (vertical, FIFO).
 * Downstream links S, T, B end at their own periodic signal; exit flow min(Q, n_last) on green.
 
-Blocked green ("못 가는 녹색") is a green, ready second in which some lane of the green approach has
-vehicles in its stopline cell and moves nothing because the receiving room it needs is zero.
+Blocked green ("못 가는 녹색") is a green, ready second in which the green approach has vehicles in a
+stopline cell and moves nothing across the stopline because the receiving room it needs is zero.
 """
 from collections import deque
 from dataclasses import dataclass
@@ -140,7 +140,8 @@ def total(dq):
 class SharedApproach:
     """Approach A: shared FIFO cells, optional two-lane pocket, outside queue."""
 
-    def __init__(self, cells, pocket):
+    def __init__(self, cells, pocket, shared_stopline=False):
+        self.shared_stopline = shared_stopline
         if not 0 <= pocket <= cells:
             raise ValueError("pocket must be between 0 and the approach length")
         self.shared = [deque() for _ in range(cells - pocket)]
@@ -187,7 +188,7 @@ class SharedApproach:
 
     def step(self, green, rooms):
         """One synchronous step. rooms: {k: receiving room of link k} (consumed).
-        Returns (moved {k: amount}, blocked lanes, lanes with demand)."""
+        Returns (moved {k: amount}, blocked = 1 if lanes had demand and nothing crossed, lanes with demand)."""
         moved = {S: 0.0, T: 0.0}
         blocked, demand = 0, 0
         m = len(self.shared)
@@ -195,13 +196,18 @@ class SharedApproach:
         # stopline
         if self.pocket:
             prec = {k: lane.room() for k, lane in self.pocket.items()}
+            ys = {}
             for k, lane in self.pocket.items():
                 d = sending(lane.n[-1])
-                y = min(d, rooms[k]) if green else 0.0
-                if green and d > EPS:
-                    demand += 1
-                    if y <= EPS:
-                        blocked += 1
+                ys[k] = min(d, rooms[k]) if green else 0.0
+                demand += int(green and d > EPS)
+            if self.shared_stopline and sum(ys.values()) > Q:
+                scale = Q / sum(ys.values())
+                ys = {k: y * scale for k, y in ys.items()}
+            if demand and sum(ys.values()) <= EPS:
+                blocked = 1
+            for k, lane in self.pocket.items():
+                y = ys[k]
                 rooms[k] -= y
                 moved[k] += y
                 lane.step(0, exit_open=False)  # internal moves only
@@ -341,18 +347,19 @@ class Junction:
     b_link: LinkSpec = LinkSpec(20)
     approach_cells: int = CU
     pocket: int = 0
+    shared_stopline: bool = False  # pocket lanes share one stopline capacity Q
 
 
-def scenario(name, short, approach_cells=CU, pocket=0):
+def scenario(name, short, approach_cells=CU, pocket=0, shared_stopline=False):
     """Same downstream links as ../blocked_green/ablation.links_for."""
     b = LinkSpec(short, 20, 30) if name == "two_block" else LinkSpec(20)
-    return Junction(LinkSpec(short, 20, 0), LinkSpec(20), b, approach_cells, pocket)
+    return Junction(LinkSpec(short, 20, 0), LinkSpec(20), b, approach_cells, pocket, shared_stopline)
 
 
 def free_flow_profile(j, k, horizon=200):
     """Vehicle-seconds profile of one vehicle bound for k in an empty junction with every signal green."""
     links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
-    a = SharedApproach(j.approach_cells, j.pocket) if k != B else SimpleApproach(j.approach_cells)
+    a = SharedApproach(j.approach_cells, j.pocket, j.shared_stopline) if k != B else SimpleApproach(j.approach_cells)
     a.arrive(k) if k != B else a.arrive()
     prof = []
     for t in range(horizon):
@@ -376,7 +383,7 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
     links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
-    app = [SharedApproach(j.approach_cells, j.pocket), SimpleApproach(j.approach_cells)]
+    app = [SharedApproach(j.approach_cells, j.pocket, j.shared_stopline), SimpleApproach(j.approach_cells)]
     out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s"), 0.0)
     arrived, n_a = [0, 0], 0
     phase, ready_at, switch_at = 0, 0, 0
