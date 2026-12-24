@@ -1,0 +1,455 @@
+"""Cell transmission model (CTM) for the T2 junction, with a FIFO diverge on the shared lane.
+
+Model (Daganzo 1994, 1995, discrete form; written by Claude from the standard equations, not checked
+against the papers line by line):
+
+* Every cell holds at most N = 1 vehicle (jam density), flow capacity Q = 0.5 veh/s (2 s headway),
+  free-flow speed v = 1 cell/s and backward wave speed w = 1 cell/s. The fundamental diagram is the
+  triangle q = min(k, Q, 1 - k) in cell units, so v = w and both CFL numbers equal 1.
+* Sending S_i = min(Q, n_i), receiving R_i = min(Q, N - n_i), flow y = min(S_i, R_{i+1}). All flows in a
+  step are computed from the state at the start of the step.
+* Approach A is one shared lane carrying vehicles for S and for T. Vehicle order is kept exactly
+  (ordered parcels, no mixing inside a cell). At a diverge, parcels leave from the front in order and
+  the release stops at the first parcel whose link has no receiving room left: the front vehicle holds
+  everyone behind it. Daganzo's proportional rule Y = min(S, R_k / beta_k) is the same constraint
+  applied to the composition of the step's batch; `daganzo_fifo` implements it for the tests.
+* Optional turn pocket: the last `pocket` cells of A are two parallel lanes (one for S, one for T).
+  Then the FIFO diverge sits at the pocket entrance, and the stopline serves both lanes, each at Q.
+  pocket = 0 is a single shared lane up to the stopline.
+* Vehicles that cannot enter the first approach cell wait in an outside queue (vertical, FIFO).
+* Downstream links S, T, B end at their own periodic signal; exit flow min(Q, n_last) on green.
+
+Blocked green ("못 가는 녹색") is a green, ready second in which some lane of the green approach has
+vehicles in its stopline cell and moves nothing because the receiving room it needs is zero.
+"""
+from collections import deque
+from dataclasses import dataclass
+from itertools import product
+
+Q, N, EPS = 0.5, 1.0, 1e-9
+S, T, B = 0, 1, 2  # destination link indices (= commodities)
+
+
+def receiving(n):
+    return max(0.0, min(Q, N - n))
+
+
+def sending(n):
+    return min(Q, n)
+
+
+def daganzo_fifo(send, shares, rooms):
+    """Daganzo (1995) FIFO diverge for one step. shares: {k: beta_k}, rooms: {k: R_k}. Returns {k: y_k}."""
+    y = send
+    for k, b in shares.items():
+        if b > EPS:
+            y = min(y, rooms[k] / b)
+    return {k: b * y for k, b in shares.items()}
+
+
+@dataclass(frozen=True)
+class LinkSpec:
+    cells: int
+    green: int = 60  # downstream green seconds per cycle
+    offset: int = 0
+    cycle: int = 60
+
+    def is_green(self, t):
+        return (t + self.offset) % self.cycle < self.green
+
+
+class Link:
+    """Single-commodity chain of cells with an optional signal at its downstream end."""
+
+    def __init__(self, spec):
+        self.spec = spec
+        self.n = [0.0] * spec.cells
+        self.left = 0.0  # vehicles that exited
+        self.entered = 0.0
+
+    def room(self):
+        return receiving(self.n[0])
+
+    def occupancy(self):
+        return sum(self.n)
+
+    def full(self):
+        return self.occupancy() >= self.spec.cells - EPS
+
+    def step(self, t, exit_open=None):
+        """Internal moves and exit; entry is added separately with `add` (synchronous update)."""
+        n, last = self.n, len(self.n) - 1
+        green = self.spec.is_green(t) if exit_open is None else exit_open
+        out = sending(n[last]) if green else 0.0
+        flows = [min(sending(n[i]), receiving(n[i + 1])) for i in range(last)]
+        n[last] -= out
+        for i, y in enumerate(flows):
+            n[i] -= y
+            n[i + 1] += y
+        self.left += out
+        return out
+
+    def add(self, x):
+        self.n[0] += x
+        self.entered += x
+
+
+def take_fifo(dq, budget, rooms=None):
+    """Remove up to `budget` from the front of an ordered parcel deque.
+
+    rooms: {k: remaining receiving room}, consumed in place; None means no destination constraint.
+    Stops at the first parcel that cannot go on (FIFO). Returns a list of (amount, k) in order.
+    """
+    out = []
+    while budget > EPS and dq:
+        amt, k = dq[0]
+        x = min(amt, budget)
+        if rooms is not None:
+            x = min(x, rooms[k])
+        if x <= EPS:
+            break
+        if amt - x <= EPS:  # whole parcel leaves (absorb rounding dust)
+            x = amt
+            dq.popleft()
+        else:
+            dq[0] = (amt - x, k)
+        budget -= x
+        if rooms is not None:
+            rooms[k] -= x
+        if out and out[-1][1] == k:
+            out[-1] = (out[-1][0] + x, k)
+        else:
+            out.append((x, k))
+        if dq and x < amt:  # stopped inside a parcel: budget or room exhausted
+            break
+    return out
+
+
+def push(dq, parcels):
+    for x, k in parcels:
+        if dq and dq[-1][1] == k:
+            dq[-1] = (dq[-1][0] + x, k)
+        else:
+            dq.append((x, k))
+
+
+def total(dq):
+    return sum(x for x, _ in dq)
+
+
+class SharedApproach:
+    """Approach A: shared FIFO cells, optional two-lane pocket, outside queue."""
+
+    def __init__(self, cells, pocket):
+        if not 0 <= pocket <= cells:
+            raise ValueError("pocket must be between 0 and the approach length")
+        self.shared = [deque() for _ in range(cells - pocket)]
+        self.tot = [0.0] * (cells - pocket)
+        self.pocket = {S: Link(LinkSpec(pocket)), T: Link(LinkSpec(pocket))} if pocket else None
+        self.outside = deque()
+
+    def arrive(self, k, x=1.0):
+        push(self.outside, [(x, k)])
+
+    def amount(self):
+        return sum(self.tot) + total(self.outside) + (sum(p.occupancy() for p in self.pocket.values())
+                                                      if self.pocket else 0.0)
+
+    def order(self):
+        """Parcels from the stopline backwards: pocket lanes, shared cells, outside queue."""
+        if self.pocket:
+            for k, lane in self.pocket.items():
+                for x in reversed(lane.n):
+                    if x > EPS:
+                        yield x, k
+        for dq in reversed(self.shared):
+            yield from dq
+        yield from self.outside
+
+    def fronts(self):
+        """Destinations of the vehicles at the head of each lane."""
+        if self.pocket:
+            heads = [k for k, lane in self.pocket.items() if lane.occupancy() > EPS]
+            if heads:
+                return heads
+        for x, k in self.order():
+            if x > EPS:
+                return [k]
+        return []
+
+    def stopline_demand(self):
+        """Per lane at the stopline: (lane key, sending)."""
+        if self.pocket:
+            return [(k, sending(lane.n[-1])) for k, lane in self.pocket.items()]
+        if not self.shared:
+            return [("shared", min(Q, total(self.outside)))]
+        return [("shared", sending(self.tot[-1]))]
+
+    def step(self, green, rooms):
+        """One synchronous step. rooms: {k: receiving room of link k} (consumed).
+        Returns (moved {k: amount}, blocked lanes, lanes with demand)."""
+        moved = {S: 0.0, T: 0.0}
+        blocked, demand = 0, 0
+        m = len(self.shared)
+        rec = [receiving(x) for x in self.tot]
+        # stopline
+        if self.pocket:
+            prec = {k: lane.room() for k, lane in self.pocket.items()}
+            for k, lane in self.pocket.items():
+                d = sending(lane.n[-1])
+                y = min(d, rooms[k]) if green else 0.0
+                if green and d > EPS:
+                    demand += 1
+                    if y <= EPS:
+                        blocked += 1
+                rooms[k] -= y
+                moved[k] += y
+                lane.step(0, exit_open=False)  # internal moves only
+                lane.n[-1] -= y
+                lane.left += y
+            # diverge at the pocket entrance, FIFO
+            if m:
+                out = take_fifo(self.shared[-1], sending(self.tot[-1]), prec)
+            else:
+                out = take_fifo(self.outside, Q, prec)
+            for x, k in out:
+                self.pocket[k].add(x)
+            if m:
+                self.tot[-1] -= sum(x for x, _ in out)
+        elif m:
+            d = sending(self.tot[-1])
+            out = take_fifo(self.shared[-1], d, rooms) if green else []
+            y = sum(x for x, _ in out)
+            if green and d > EPS:
+                demand += 1
+                if y <= EPS:
+                    blocked += 1
+            for x, k in out:
+                moved[k] += x
+            self.tot[-1] -= y
+        # shared internal moves, downstream first so nothing moves twice
+        for i in range(m - 2, -1, -1):
+            out = take_fifo(self.shared[i], min(sending(self.tot[i]), rec[i + 1]))
+            y = sum(x for x, _ in out)
+            self.tot[i] -= y
+            self.tot[i + 1] += y
+            push(self.shared[i + 1], out)
+        if m:
+            out = take_fifo(self.outside, rec[0])
+            self.tot[0] += sum(x for x, _ in out)
+            push(self.shared[0], out)
+        return moved, blocked, demand
+
+
+class SimpleApproach:
+    """Approach B: one commodity, cells and outside queue."""
+
+    def __init__(self, cells, k=B):
+        self.link = Link(LinkSpec(cells))
+        self.outside = 0.0
+        self.k = k
+
+    def arrive(self, x=1.0):
+        self.outside += x
+
+    def amount(self):
+        return self.link.occupancy() + self.outside
+
+    def order(self):
+        for x in reversed(self.link.n):
+            if x > EPS:
+                yield x, self.k
+        if self.outside > EPS:
+            yield self.outside, self.k
+
+    def fronts(self):
+        return [self.k] if self.amount() > EPS else []
+
+    def stopline_demand(self):
+        return [("lane", sending(self.link.n[-1]))]
+
+    def step(self, green, rooms):
+        n = self.link.n
+        d = sending(n[-1])
+        y = min(d, rooms[self.k]) if green else 0.0
+        blocked = int(green and d > EPS and y <= EPS)
+        rooms[self.k] -= y
+        r0 = self.link.room()
+        self.link.step(0, exit_open=False)
+        n[-1] -= y
+        self.link.left += y
+        x = min(self.outside, r0)
+        self.outside -= x
+        self.link.add(x)
+        return {self.k: y}, blocked, int(green and d > EPS)
+
+
+# ---------------------------------------------------------------- controller (rules of ../shared_lane)
+CU = 20
+RULES = ("linear", "queue_only", "g0", "g0.5", "g1", "g1.5")
+
+
+def counts(approach):
+    """Amount bound for each link among the first CU vehicles of the approach."""
+    c, left = {}, float(CU)
+    for x, k in approach.order():
+        x = min(x, left)
+        c[k] = c.get(k, 0.0) + x
+        left -= x
+        if left <= EPS:
+            break
+    return c
+
+
+def weight(rule, approach, links):
+    if approach.amount() <= EPS:
+        return 0.0
+    if rule == "queue_only":
+        return min(approach.amount(), CU)
+    g = 0.0 if rule == "linear" else float(rule[1:])
+    w = 0.0
+    for k, q in counts(approach).items():
+        w += max(q - (CU / links[k].spec.cells) ** g * links[k].occupancy(), 0.0)
+    return w
+
+
+def can_send(approach, links, test):
+    """'not_full': a lane head's link is not full (the test of all earlier T2 runs).
+    'entry': a lane head's link has receiving room in its first cell now."""
+    for k in approach.fronts():
+        ok = not links[k].full() if test == "not_full" else links[k].room() > EPS
+        if ok:
+            return True
+    return False
+
+
+def choose(rule, approaches, links, current, test):
+    def key(a):
+        return (round(weight(rule, approaches[a], links), 9), can_send(approaches[a], links, test), a == current)
+
+    pick = max((0, 1), key=key)
+    if rule != "linear" and not can_send(approaches[pick], links, test) and can_send(approaches[1 - pick], links, test):
+        return 1 - pick
+    return pick
+
+
+# ---------------------------------------------------------------- simulation
+@dataclass(frozen=True)
+class Junction:
+    s_link: LinkSpec
+    t_link: LinkSpec = LinkSpec(20)
+    b_link: LinkSpec = LinkSpec(20)
+    approach_cells: int = CU
+    pocket: int = 0
+
+
+def scenario(name, short, approach_cells=CU, pocket=0):
+    """Same downstream links as ../blocked_green/ablation.links_for."""
+    b = LinkSpec(short, 20, 30) if name == "two_block" else LinkSpec(20)
+    return Junction(LinkSpec(short, 20, 0), LinkSpec(20), b, approach_cells, pocket)
+
+
+def free_flow_profile(j, k, horizon=200):
+    """Vehicle-seconds profile of one vehicle bound for k in an empty junction with every signal green."""
+    links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
+    a = SharedApproach(j.approach_cells, j.pocket) if k != B else SimpleApproach(j.approach_cells)
+    a.arrive(k) if k != B else a.arrive()
+    prof = []
+    for t in range(horizon):
+        rooms = {kk: L.room() for kk, L in links.items()}
+        for L in links.values():
+            L.step(t, exit_open=True)
+        moved, _, _ = a.step(True, rooms)
+        for kk, x in moved.items():
+            links[kk].add(x)
+        prof.append(a.amount() + sum(L.occupancy() for L in links.values()))
+    return prof
+
+
+def simulate(policy, param, j, arrivals, dests, lost=0, test="not_full", horizon=1800, trace=None):
+    """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
+
+    arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
+    """
+    links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
+    app = [SharedApproach(j.approach_cells, j.pocket), SimpleApproach(j.approach_cells)]
+    out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s"), 0.0)
+    arrived, n_a = [0, 0], 0
+    phase, ready_at, switch_at = 0, 0, 0
+    for t in range(horizon):
+        rooms = {k: L.room() for k, L in links.items()}  # start-of-step state (synchronous update)
+        start_rooms = dict(rooms)
+        for L in links.values():
+            L.step(t)
+        if arrivals[t][0]:
+            app[0].arrive(dests[n_a])
+            n_a += 1
+            arrived[0] += 1
+        if arrivals[t][1]:
+            app[1].arrive()
+            arrived[1] += 1
+        if policy == "fixed":
+            if t == 0:
+                switch_at = param[0]
+            elif t == switch_at:
+                phase, ready_at = 1 - phase, t + lost
+                switch_at = t + param[phase]
+        elif t and t % param == 0:
+            new = choose(policy, app, links, phase, test)
+            if new != phase:
+                phase, ready_at = new, t + lost
+        green = t >= ready_at
+        cap_before = [sum(d for _, d in a.stopline_demand()) for a in app]
+        for a_i, a in enumerate(app):
+            g = green and a_i == phase
+            moved, blocked, demand = a.step(g, rooms)
+            for k, x in moved.items():
+                links[k].add(x)
+            if g:
+                out["green_s"] += 1
+                if blocked:
+                    out["blocked_s"] += 1
+                    if a_i == 0 and not j.pocket:
+                        heads = a.fronts()
+                        if any(start_rooms[k] > EPS for k in counts(a) if k not in heads):
+                            out["behind_s"] += 1
+                if cap_before[a_i] > EPS:
+                    out["lost_green"] += (cap_before[a_i] - sum(moved.values())) / Q
+        up = app[0].amount() + app[1].amount()
+        out["upstream"] += up
+        out["wait"] += up + sum(L.occupancy() for L in links.values())
+        if trace is not None:
+            trace.append((t, phase, green, tuple(round(L.occupancy(), 6) for L in links.values()),
+                          round(app[0].amount(), 6), round(app[1].amount(), 6)))
+    # conservation per approach and link
+    a_in = arrived[0] - app[0].amount()
+    assert abs(a_in - links[S].entered - links[T].entered) < 1e-6, "approach A conservation"
+    assert abs(arrived[1] - app[1].amount() - links[B].entered) < 1e-6, "approach B conservation"
+    for L in links.values():
+        assert abs(L.entered - L.occupancy() - L.left) < 1e-6, "link conservation"
+        assert all(-1e-9 <= x <= N + 1e-9 for x in L.n), "density bound"
+    out["left"] = sum(L.left for L in links.values())
+    out["crossed"] = sum(L.entered for L in links.values())
+    return out
+
+
+def delay(wait, j, arrivals, dests, horizon=1800, profiles=None):
+    """Total wait minus the free-flow vehicle-seconds of the same arrivals (truncated at the horizon)."""
+    profiles = profiles or {k: free_flow_profile(j, k) for k in (S, T, B)}
+    cum = {k: [0.0] for k in profiles}
+    for k, prof in profiles.items():
+        for x in prof:
+            cum[k].append(cum[k][-1] + x)
+    ff, n_a = 0.0, 0
+    for t, (a, b) in enumerate(arrivals):
+        if a:
+            c = cum[dests[n_a]]
+            ff += c[min(horizon - t, len(c) - 1)]
+            n_a += 1
+        if b:
+            ff += cum[B][min(horizon - t, len(cum[B]) - 1)]
+    return wait - ff
+
+
+def grid():
+    return list(product((1.0, 0.75, 0.5), ("one_block", "two_block"), (5, 10), (400, 500, 600, 700), (0, 4)))
