@@ -5,5 +5,6 @@ Continues [2026-12-24](../20261224/README.md) (CTM junction in `../20261224/ctm`
 - [Timing plan](timing/PLAN.md): is the occupancy penalty's gain under heavy demand a product of how the 15 s decision grid lines up with the 60 s downstream cycle? Decision-grid phase and downstream cycle length are varied. Run 2026-12-25 (38,400 runs, seeds 700–759): [results](timing/RESULTS.md).
   - Only T0 held (gain reappears: fifo 6/8, bypass 8/8). T1 (sign flips with phase) 2/8, T2 (lock cycles favour the penalty) reversed, T3 failed (13/80 cell-settings below 0 at lost 0 in fifo).
   - Reading: the gain at 6 s lost time is not a decision-grid/cycle lock; it survives phase changes and 45/50 s/irregular cycles, is weaker at 70 s and disappears at 90 s. Without lost time the effect is small and its sign moves with timing. Cause still open.
+- [Green and red plan](timing/REDGREEN_PLAN.md): why the gain vanishes at the 90 s cycle; green 20/25/30 s × red 40/50/60 s, seeds 800–859, 17,280 runs. Not run yet.
 
 Research log: Drive folder "20261225 김우준의 사유".
