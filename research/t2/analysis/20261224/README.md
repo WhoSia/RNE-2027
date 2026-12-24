@@ -1,0 +1,15 @@
+# 2026-12-24 — P0 policy under spatial queueing: what longer links do not fix
+
+Source: Smith, Viti, Huang & Mounce (2023), Transportation Research Part B 177, 102814, https://doi.org/10.1016/j.trb.2023.102814. Two routes, one signal, `s1 < s2`, `theta = s c / MaxQ` equal on both links, `r = s1/s2`.
+
+Theorem 1 of the paper (theirs): a P0 equilibrium exists for `s1 < T < s2` iff `T > T*`, with `T* = (1 + r^2 - (1-r)^2/theta) / (1 + r)` in units of `s2`.
+
+Consequences checked here (derived by Claude, not independently reviewed, no novelty claim):
+
+1. With `u = 1 - r`, the width of the gap is `T* - s1 = u (theta - u) / (theta (2 - u))` for `0 < u < theta`. Its maximum is 0.036 of `s2` at `theta = 0.27` and 0.172 at `theta = 1`.
+2. On a uniform link `c = L/v` and `MaxQ = rho_j L`, so `theta = s / (rho_j v)` has no `L`. Lengthening a link does not close the gap. Under a triangular fundamental diagram `theta <= w/(v+w)`, so the gap needs `s1/s2 > v/(v+w)`. This reads `MaxQ` as jam density times length.
+3. Theorem 1 does not check `Q <= MaxQ`. Adding it, with `delta = (c2 - c1)/c1`, equilibrium fits iff `T >= (1 + delta + r^2 - (1-r)^2/theta) / (1 + delta + r)`. Verified numerically, including that link 2 adds no constraint on the sampled range.
+
+Run: `python -m unittest discover -s research/t2/analysis/20261224 -v`
+
+Scope: steady state, deterministic, one toy network. It is not a simulation result for the T2 engine and says nothing about real roads. The current decision pointer is unchanged.
