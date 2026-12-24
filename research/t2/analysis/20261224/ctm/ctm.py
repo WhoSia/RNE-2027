@@ -366,8 +366,12 @@ def free_flow_profile(j, k, horizon=200):
     return prof
 
 
-def simulate(policy, param, j, arrivals, dests, lost=0, test="not_full", horizon=1800, trace=None):
+def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None):
     """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
+
+    test: the "can send" test used by the skip and the tie-break. Fixed default from 2026-12-24 on:
+    'entry' (the head vehicle's link has receiving room R > 0 in its first cell now). 'not_full' is
+    the test of the earlier T2 runs and is kept only for comparison.
 
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
