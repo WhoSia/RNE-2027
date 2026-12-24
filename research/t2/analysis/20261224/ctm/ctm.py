@@ -22,6 +22,7 @@ against the papers line by line):
 Blocked green ("못 가는 녹색") is a green, ready second in which the green approach has vehicles in a
 stopline cell and moves nothing across the stopline because the receiving room it needs is zero.
 """
+from bisect import bisect_right
 from collections import deque
 from dataclasses import dataclass
 from itertools import product
@@ -53,8 +54,16 @@ class LinkSpec:
     green: int = 60  # downstream green seconds per cycle
     offset: int = 0
     cycle: int = 60
+    # Optional explicit schedule ((start, green_end, end), ...), sorted and contiguous from 0; when given it
+    # replaces the periodic signal (green on start <= t < green_end). Added for 20261225/timing/PLAN.md.
+    windows: tuple = ()
 
     def is_green(self, t):
+        if self.windows:
+            i = bisect_right(self.windows, (t, float("inf"), float("inf"))) - 1
+            start, green_end, end = self.windows[i]
+            assert start <= t < end, "schedule does not cover t"
+            return t < green_end
         return (t + self.offset) % self.cycle < self.green
 
 
@@ -373,7 +382,8 @@ def free_flow_profile(j, k, horizon=200):
     return prof
 
 
-def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None, lost_mode="both"):
+def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None, lost_mode="both",
+             grid_phase=0):
     """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
 
     test: the "can send" test used by the skip and the tie-break. Fixed default from 2026-12-24 on:
@@ -381,6 +391,8 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     the test of the earlier T2 runs and is kept only for comparison.
     lost_mode: 'both' (lost time on every switch), 'into_A' or 'into_B' (only on switches into that
     approach), 'none' (no lost time). Used by MECH_PLAN.md; 'both' is the earlier behaviour.
+    grid_phase: rule decisions at every t > 0 with (t - grid_phase) divisible by the slot; 0 is the earlier
+    behaviour. Used by 20261225/timing/PLAN.md.
 
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
@@ -433,7 +445,7 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
                 ready_at = t + lost_for(phase)
                 switch_at = t + param[phase]
                 switched(phase, t)
-        elif t and t % param == 0:
+        elif t and (t - grid_phase) % param == 0:
             decision_point()
             new = choose(policy, app, links, phase, test)
             if new != phase:
