@@ -1,0 +1,11 @@
+# Decision-grid phase and forecast service opportunity (2026-12-24)
+
+Source 34f2b5e: shared_lane/RESULTS.md reports C2 gate failure (5/16 focus cells), and prior separate admission_audit reports 14/32 penalty sign flips. This is a separate computational follow-up, not a repair of the frozen runs. AI-assisted research record, not student direct experiment.
+
+Question: does the large 15s selector sensitivity depend on phase alignment, and does a deterministic current-state service-opportunity predicate reduce it? No monotonicity or superiority claim preselected.
+
+Design: p=.5; short=5; demand=500 per approach; lost=0; scenarios one_block/two_block; lanes fifo/bypass; fixed decision interval 15s; decision-grid offsets 0,3,6,9,12 seconds (first decision at positive offset, or 15 for offset 0); fresh seeds 490–497; rules g0/g1. Compare legacy L (link not full), immediate E (entry cell free), opportunity S (can admit at least one presently queued vehicle within the upcoming 15s if this approach stays green and the known deterministic downstream calendar/cell dynamics continue). S sees current queue, occupied cells, headway, signal readiness and known configured downstream schedule, not future arrivals or actual alternative-policy outcomes. Model clock access is a stronger information assumption, not a field sensor assumption. All other rules unchanged. 4×5×8×2×3=960 paired runs. Both tie-break and skip use the designated predicate.
+
+Controls: offset 0 L/E must reproduce earlier frozen variants at same seeds; forecast must not mutate observed links and must admit a front vehicle after an entry cell clears, but reject permanently blocked and empty queues; conservation. Stop on failed parity. Report per-cell residence, upstream-only, blocked/behind, exits, S−L/E, sign/range across offsets. Descriptive means only; shared seeds, selected stress conditions. If S is not better report faithfully. C2 mechanism gate not retested here; no road intervention or physical claim.
+
+Model-based service forecast is deterministic and conditional. In a real system downstream state, schedule and arrivals may be uncertain. Next if useful: compare clock-blind vs clock-aware and equal-information reference, then independent classroom model.
