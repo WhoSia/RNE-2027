@@ -19,3 +19,8 @@ Scope: steady state, deterministic, one toy network. It is not a simulation resu
 - [Plan](admission_audit/PLAN.md) · [Results](admission_audit/RESULTS.md): 1,536 paired synthetic runs; exact instantaneous admission worsened mean residence in all 32 cells for both rules, and penalty-rank signs flipped in 14 cells.
 - [Factorial plan](admission_audit/FACTOR_PLAN.md) · [Results](admission_audit/FACTOR_RESULTS.md): 768 fresh-seed runs separating tie-breaking and skip override; timing effect nonmonotone, large interaction at 15 s. Descriptive, not significance or road claims.
 - Frozen Claude shared-lane experiment and current decision pointer unchanged; separate sensitivity only. [Daybook](https://docs.google.com/document/d/12Zlft7vcCkq0aODof1gdpJ8tzD1SP6llirCtJPef0Us/edit).
+
+## Decision phase and service opportunity (separate AI-assisted follow-up)
+
+- [Plan](service_window/PLAN.md) · [Results](service_window/RESULTS.md): 960 paired model runs. Instantaneous admission sensitivity changes sign with decision-grid phase. Forecast of service opportunity lowers equal-cell mean residence but raises mean blocked-green time; not uniformly beneficial.
+- [Clock-blind plan](service_window/BLIND_PLAN.md) · [Results and vacancy theorem](service_window/BLIND_RESULTS.md): 768 further runs, 192/192 blind/legacy metric identities, 8192 exhaustive finite checks. In no-exit/no-entry parallel cell dynamics, first vacancy at distance d reaches entrance after d ticks: horizon H enables service iff d < H. Separate conditional model theorem, not a claim about real traffic. Frozen C2 gate and decision pointer unchanged.
