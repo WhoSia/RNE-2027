@@ -13,3 +13,9 @@ Consequences checked here (derived by Claude, not independently reviewed, no nov
 Run: `python -m unittest discover -s research/t2/analysis/20261224 -v`
 
 Scope: steady state, deterministic, one toy network. It is not a simulation result for the T2 engine and says nothing about real roads. The current decision pointer is unchanged.
+
+## Separate GPT admission-predicate audit (2026-12-24)
+
+- [Plan](admission_audit/PLAN.md) · [Results](admission_audit/RESULTS.md): 1,536 paired synthetic runs; exact instantaneous admission worsened mean residence in all 32 cells for both rules, and penalty-rank signs flipped in 14 cells.
+- [Factorial plan](admission_audit/FACTOR_PLAN.md) · [Results](admission_audit/FACTOR_RESULTS.md): 768 fresh-seed runs separating tie-breaking and skip override; timing effect nonmonotone, large interaction at 15 s. Descriptive, not significance or road claims.
+- Frozen Claude shared-lane experiment and current decision pointer unchanged; separate sensitivity only. [Daybook](https://docs.google.com/document/d/12Zlft7vcCkq0aODof1gdpJ8tzD1SP6llirCtJPef0Us/edit).
