@@ -1,6 +1,6 @@
 # Current exact-PDF unlocated register — 2026-11-24 after intake
 
-> **Canonical ledger (synced 2026-12-23):** the single Research OS missing-literature ledger is Google Drive [`00_MISSING_LITERATURE.txt`](https://drive.google.com/file/d/1NtFbOpy9Mcv_f-f_iIr6adDuZQTyWoy1/view). This is the 2026-11-24 post-intake snapshot.
+> **Canonical ledger (synced 2026-12-24):** the single Research OS missing-literature ledger is the Google Doc [Google Doc `00_MISSING_LITERATURE`](https://docs.google.com/document/d/163NnGfwurMuP8ihqBphrns2v3fWYw956yCLgPoDYGwY/edit). This is the 2026-11-24 post-intake snapshot.
 
 Supersedes 22-row historical register. Seven distinct works newly admitted (eight files incl Mercader author manuscript); 15 remaining. Prior title inventory scope remains; no fresh recursive audit. Details in INTAKE_AGG01_RF_RESEARCH_RECEIPT.md. No other status changed.
 
