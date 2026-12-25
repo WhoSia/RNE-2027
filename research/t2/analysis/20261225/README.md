@@ -10,6 +10,7 @@ Continues [2026-12-24](../20261224/README.md) (CTM junction in `../20261224/ctm`
 - [Long-red mechanism plan](timing/REDMECH_PLAN.md): what g0 and g1 do differently at short-link red 40/50/60 s (disagreement at decision points, time the short link is full, return timing, blocked green); seeds 900–959, 5,760 runs. Run 2026-12-25: [results](timing/REDMECH_RESULTS.md).
   - Only V0 held (fifo: gain at red 40 in 6/8, at red 60 in 0/8). V1 (rules agree more), V2 (return timing) and V3 (blocked green) failed: cause still open.
   - Exploratory: at red 60 g1 still cut blocked green in 6/8 fifo cells but delay in none; and g1 switched back into A during S red more than g0 in all 8.
-- [Hold plan](timing/HOLD_PLAN.md): does g1 get its gain back at red 60 s if it may not switch into A while the short link is red? Rules g0, g1 and hold variants g0h, g1h; seeds 1000–1059, 11,520 runs. Not run yet.
+- [Hold plan](timing/HOLD_PLAN.md): does g1 get its gain back at red 60 s if it may not switch into A while the short link is red? Rules g0, g1 and hold variants g0h, g1h; seeds 1000–1059, 11,520 runs. Run 2026-12-25: [results](timing/HOLD_RESULTS.md).
+  - W0 held, W1 and W2 failed (fifo): stopping switch-ins to A during S red made g1 worse at red 60 s in 8/8 cells. Those switch-ins are not the cause; the long-red exception stays unexplained after four tries.
 
 Research log: Drive folder "20261225 김우준의 사유".
