@@ -9,6 +9,8 @@ Long-red mechanism: REDMECH_PLAN.md (committed before this code and the run, 125
 Hold variants: HOLD_PLAN.md (committed before this code and the run, 4973a59).
      python timing.py deduce [processes]     (writes deduce_runs.csv and deduce_contrasts.csv here)
 Deductive boundary: DEDUCE_PLAN.md (committed before this code and the run, 1fc5e04, 1677331).
+     python timing.py ratio [processes]      (writes ratio_runs.csv and ratio_contrasts.csv here)
+Lost-time ratio: RATIO_PLAN.md (committed before this code and the run, 0515e78).
 """
 import random
 import sys
@@ -43,6 +45,9 @@ HD_KEYS = ("delay", "upstream", "blocked_s", "switches", "green_A", "switchins_A
            "switchins_A_Sred_Bq", "held", "left")
 DD_SEEDS, DD_GREEN, DD_LOST = range(1100, 1160), 30, 6
 DD_SHORTS, DD_SLOTS, DD_REDS = (5, 15, 25), (10, 15, 20), (20, 30, 40, 50, 60, 70, 80)
+RT_SEEDS = range(1200, 1260)
+RT_POINTS = ((0, 10), (0, 15), (0, 20), (2, 10), (3, 15), (4, 20), (4, 10), (6, 15), (8, 20),
+             (6, 10), (9, 15), (12, 20), (2, 15), (4, 15), (2, 20), (6, 20), (8, 10))
 HD_PAIRS = (("g1", "g0"), ("g1h", "g0"), ("g1h", "g0h"), ("g0h", "g0"), ("g1h", "g1"))
 
 
@@ -238,6 +243,41 @@ def dd_conditions():
     return [(*c, L, slot, r) for c in cells() for L in DD_SHORTS for slot in DD_SLOTS for r in DD_REDS]
 
 
+def rt_condition(cond):
+    scenario, vph, p, lost, slot = cond
+    head = {"scenario": scenario, "vph": vph, "p": p, "lost_s": lost, "slot_s": slot, "green_s": 20, "red_s": 40,
+            "short_cells": SHORT, "phase_s": 0, "lane": "fifo"}
+    prof = {k: ctm.free_flow_profile(junction("fifo", scenario, 60, 0), k) for k in (ctm.S, ctm.T, ctm.B)}
+    j = junction("fifo", scenario, (20, 40), 0)
+    res = {}
+    for seed in RT_SEEDS:
+        arr, dests = heavy.inputs(seed, vph, p)
+        for rule in RULES:
+            o = ctm.simulate(rule, slot, j, arr, dests, lost=lost, test="entry")
+            o["delay"] = ctm.delay(o["wait"], j, arr, dests, profiles=prof)
+            o["switch_share"] = o["switches"] / ((ctm_horizon() - 1) // slot)
+            res.setdefault(rule, []).append({k: o[k] for k in ("delay", "blocked_s", "switches", "switch_share", "left")})
+    runs = []
+    for rule, rows in res.items():
+        r = {**head, "rule": rule}
+        r.update({k: round(mean([x[k] for x in rows]), 4) for k in rows[0]})
+        runs.append(r)
+    con = dict(head)
+    for key in ("delay", "blocked_s", "switches"):
+        d = [a[key] - b[key] for a, b in zip(res["g1"], res["g0"])]
+        lo, hi = base.boot_ci(d, resamples=2000)
+        con[f"d_{key}"], con[f"d_{key}_lo"], con[f"d_{key}_hi"] = round(mean(d), 3), round(lo, 3), round(hi, 3)
+    return runs, [con]
+
+
+def ctm_horizon():
+    return HORIZON
+
+
+def rt_conditions():
+    return [(*c, lost, slot) for c in cells() for lost, slot in RT_POINTS]
+
+
 def hd_conditions():
     return [(*c, r) for c in cells() for r in RM_REDS]
 
@@ -254,6 +294,7 @@ def run(processes=4, which="timing"):
     fn, conds = {"redgreen": (gr_condition, gr_conditions()), "redmech": (rm_condition, rm_conditions()),
                  "hold": (hd_condition, hd_conditions()),
                  "deduce": (dd_condition, dd_conditions()),
+                 "ratio": (rt_condition, rt_conditions()),
                  "timing": (condition, conditions())}[which]
     with Pool(processes) as pool:
         out = pool.map(fn, conds, chunksize=1)
@@ -263,6 +304,6 @@ def run(processes=4, which="timing"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    which = args[0] if args and args[0] in ("redgreen", "redmech", "hold", "deduce") else "timing"
+    which = args[0] if args and args[0] in ("redgreen", "redmech", "hold", "deduce", "ratio") else "timing"
     args = args[1:] if which != "timing" else args
     run(int(args[0]) if args else 4, which)
