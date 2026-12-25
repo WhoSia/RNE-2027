@@ -17,9 +17,10 @@ One signalised junction modelled with a cell transmission model (CTM; v = w = 1 
 | S6 | In that setting the gain depends on how long the short link's downstream red lasts, not on its green. | shared lane, 6 s lost time, 5-cell short link, 15 s decisions | red 40 s: 4–6 of 8 cells at every green length; red 60 s: 1 of 8 (`timing/REDGREEN_RESULTS.md`). Seen again on new seeds: 6/8 vs 0/8 twice (`timing/REDMECH_RESULTS.md`, `timing/HOLD_RESULTS.md`). |
 
 | S7 | The gain is confined to a narrow region of decision interval and short-link length. | shared lane, 6 s lost time | at 10 s decisions the penalty lost at almost every red; with a 25-cell short link it almost never won; only 12 of 72 combinations had a gain at red 20 s (`timing/DEDUCE_RESULTS.md`). |
-| S8 | The decision interval is the strongest single factor found. | shared lane, 5 cells, green 20 s, red 40 s | 10 s: gain in 0–3 of 8 cells at any lost time; 20 s: 6–8 of 8 at every lost time, including none; 15 s: grows with lost time (`timing/RATIO_RESULTS.md`). No law tried (ℓ/Δ, Δ − ℓ, ℓ, Δ alone) fits all points. |
+| S8 | The decision interval is the strongest single factor found. | shared lane, 5 cells, green 20 s, red 40 s | 10 s: gain in 0–3 of 8 cells at any lost time; 20 s: 6–8 of 8 at every lost time, including none; 15 s: grows with lost time (`timing/RATIO_RESULTS.md`). No law tried (ℓ/Δ, Δ − ℓ, ℓ, Δ alone) fits all points. On new seeds the gain peaks at 20 s and turns to loss at 25–30 s (`timing/SLOT_RESULTS.md`). |
+| S9 | Where the penalty wins, its differing picks match a one-slot look-ahead that avoids green committed to a lane about to block. | same setting, decisions 10–30 s | all 42 winning cells had g1 matching the look-ahead in more than half of its differing picks; but so did 16 of 45 losing cells (`timing/SLOT_RESULTS.md`). |
 
-A sentence that stays inside these limits: "In this toy model, with 6 s lost time per switch and heavy demand on a shared lane, the occupancy penalty's effect depended most on how often the controller decided: with decisions every 10 s it almost never lowered delay, with 15 s it helped only when switches cost lost time and the short link's red was around 40 s, and with 20 s it helped in most cases tried at that red. Reducing blocked green on its own did not reliably reduce delay."
+A sentence that stays inside these limits: "In this toy model, with 6 s lost time per switch and heavy demand on a shared lane, the occupancy penalty's effect depended most on how often the controller decided: with decisions every 10 s it almost never lowered delay, with 15 s it helped only when switches cost lost time and the short link's red was around 40 s, and with 20 s it helped in most cases tried at that red. Reducing blocked green with the penalty did not reliably reduce delay; reducing it by looking one decision ahead did, in this model."
 
 ## What cannot be said
 
@@ -27,10 +28,11 @@ A sentence that stays inside these limits: "In this toy model, with 6 s lost tim
 | --- | --- | --- |
 | N1 | "The penalty helps under heavy demand" as a property of the rule. | Only with lost time (S3) and short reds (S6); without lost time its sign moves with timing (13 of 80 cell-settings below 0 and 38 above, shared lane; `timing/RESULTS.md`). |
 | N2 | "The penalty helps because it fixes head-of-line blocking." | S4. |
-| N3 | "Less blocked green means less waiting." | S2. |
+| N3 | "Less blocked green means less waiting." | S2. A one-slot look-ahead (an idealised device that knows the model) cut both in 114 of 128 combinations (`timing/SLOT_RESULTS.md`, exploratory), so the claim depends on how blocked green is cut. |
 | N4 | Why a long red removes the gain. | Four planned explanations failed: the rules agreeing more, return timing, blocked green (`timing/REDMECH_RESULTS.md`), switch-ins to A during the red (`timing/HOLD_RESULTS.md`; blocking them made g1 worse in 8 of 8). |
 | N5 | The earlier finding "the penalty helps with two blocked links at 5 s". | It mostly reverses in the CTM (`../20261224/ctm/RESULTS.md`). |
 | N8 | That the gain needs lost time, without naming the decision interval. | At 20 s decisions it appeared with no lost time (`timing/RATIO_RESULTS.md`). |
+| N9 | That longer decision intervals help the penalty in general. | It loses at 25–30 s (`timing/SLOT_RESULTS.md`). |
 | N7 | That the end of the gain is set by a law of red length, storage, saturation or decision count. | A test of four laws derived from the model found too few combinations with a gain to decide (`timing/DEDUCE_RESULTS.md`). |
 | N6 | Anything about real roads, other junctions, route choice or calibrated demand. | One synthetic junction, Bernoulli demand, empty start, 1800 s. |
 
@@ -38,12 +40,12 @@ A sentence that stays inside these limits: "In this toy model, with 6 s lost tim
 With two lanes and one blocked link, the gain survives every red length tried; with both short links blocked, longer green or longer red removes it (`timing/REDGREEN_RESULTS.md`, `timing/REDMECH_RESULTS.md`, exploratory). Any exhibition sentence should name the shared lane.
 
 ## Open questions
-- Why the gain disappears as the short link's red grows (N4), why it appears only near 15–20 s decisions and short links (S7, S8), and what makes the decision interval matter.
+- Why the gain disappears as the short link's red grows (N4), why it appears only near 15–20 s decisions and short links (S7, S8), what makes the decision interval matter beyond the one-slot account (S9), and why the gain peaks at 20 s, the short link's green length.
 - Whether green share or red length is the driver: the planned test could not separate them fully, although with green share fixed at a third the gain also fell as red grew (`timing/REDGREEN_RESULTS.md`, exploratory).
 - Whether S2 holds as a planned test rather than an observation.
 
 ## Record of predictions
-Claude wrote an expectation before every run. Held as written: C2 (P1 holds, P2 and P3 fail), green/red (U0, U1 hold, U2 fails). Wrong in part: CTM comparison, heavy demand (H4), mechanism (K2, K3), timing (T2, T3, T1 guessed), long-red (V1, V3), hold (W1). The model often disagreed with Claude's guesses; the plans were committed first so that this is visible.
+Claude wrote an expectation before every run. Held as written: C2 (P1 holds, P2 and P3 fail), green/red (U0, U1 hold, U2 fails). Expected and held: decision interval J0, J1, J2. Wrong in part: CTM comparison, heavy demand (H4), mechanism (K2, K3), timing (T2, T3, T1 guessed), long-red (V1, V3), hold (W1), decision interval (J3). The model often disagreed with Claude's guesses; the plans were committed first so that this is visible.
 
 ## Limits
 All plans after the first were written after seeing earlier results; fresh seeds guard only against noise. `bypass` doubles storage. Code and analysis by Claude, not independently reproduced.
