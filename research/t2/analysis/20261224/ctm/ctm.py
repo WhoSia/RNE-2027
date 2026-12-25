@@ -383,7 +383,7 @@ def free_flow_profile(j, k, horizon=200):
 
 
 def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None, lost_mode="both",
-             grid_phase=0):
+             grid_phase=0, shadow=None):
     """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
 
     test: the "can send" test used by the skip and the tie-break. Fixed default from 2026-12-24 on:
@@ -393,13 +393,18 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     approach), 'none' (no lost time). Used by MECH_PLAN.md; 'both' is the earlier behaviour.
     grid_phase: rule decisions at every t > 0 with (t - grid_phase) divisible by the slot; 0 is the earlier
     behaviour. Used by 20261225/timing/PLAN.md.
+    shadow: another rule evaluated at every decision point on the same state without acting on it;
+    out["disagree"] counts decision points where it would choose differently, out["decisions"] all
+    decision points (both 0 when shadow is None). out["s_full_s"] counts seconds the S link is full at
+    the end of the step. Used by 20261225/timing/REDMECH_PLAN.md; neither changes the run.
 
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
     links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
     app = [SharedApproach(j.approach_cells, j.pocket, j.shared_stopline), SimpleApproach(j.approach_cells)]
     out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s", "switches",
-                         "green_A", "green_B", "switchins_A", "futile_A", "switchins_A_Sred"), 0.0)
+                         "green_A", "green_B", "switchins_A", "futile_A", "switchins_A_Sred",
+                         "disagree", "decisions", "s_full_s"), 0.0)
     pending, crossed_a = False, 0.0
 
     def lost_for(new):
@@ -448,6 +453,9 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
         elif t and (t - grid_phase) % param == 0:
             decision_point()
             new = choose(policy, app, links, phase, test)
+            if shadow is not None:
+                out["decisions"] += 1
+                out["disagree"] += int(choose(shadow, app, links, phase, test) != new)
             if new != phase:
                 phase, ready_at = new, t + lost_for(new)
                 switched(new, t)
@@ -474,6 +482,7 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
         up = app[0].amount() + app[1].amount()
         out["upstream"] += up
         out["wait"] += up + sum(L.occupancy() for L in links.values())
+        out["s_full_s"] += int(links[S].full())
         if trace is not None:
             trace.append((t, phase, green, tuple(round(L.occupancy(), 6) for L in links.values()),
                           round(app[0].amount(), 6), round(app[1].amount(), 6)))

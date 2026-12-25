@@ -3,6 +3,8 @@ Green and red lengths apart: REDGREEN_PLAN.md (committed before this code and th
 
 Run: python timing.py [processes]            (writes timing_runs.csv and timing_contrasts.csv here)
      python timing.py redgreen [processes]   (writes redgreen_runs.csv and redgreen_contrasts.csv here)
+     python timing.py redmech [processes]    (writes redmech_runs.csv and redmech_contrasts.csv here)
+Long-red mechanism: REDMECH_PLAN.md (committed before this code and the run, 1250c88).
 """
 import random
 import sys
@@ -28,6 +30,10 @@ LOSTS = (0, 6)
 KEYS = ("delay", "upstream", "blocked_s", "switches", "left")
 GR_SEEDS = range(800, 860)
 GREENS, REDS, GR_LOST = (20, 25, 30), (40, 50, 60), 6
+RM_SEEDS, RM_GREEN, RM_REDS = range(900, 960), 20, (40, 50, 60)
+RM_KEYS = ("delay", "upstream", "blocked_s", "switches", "green_A", "switchins_A", "switchins_A_Sred",
+           "s_full_s", "disagree", "decisions", "left")
+OTHER = {"g0": "g1", "g1": "g0"}
 
 
 @lru_cache(maxsize=None)
@@ -121,12 +127,53 @@ def conditions():
     return [(*c, s, lost) for c in cells() for s in SETTINGS for lost in LOSTS]
 
 
+def rm_condition(cond):
+    scenario, vph, p, red = cond
+    head = {"scenario": scenario, "vph": vph, "p": p, "green_s": RM_GREEN, "red_s": red, "lost_s": GR_LOST,
+            "phase_s": 0, "short_cells": SHORT, "slot_s": SLOT}
+    prof = {lane: {k: ctm.free_flow_profile(junction(lane, scenario, 60, 0), k) for k in (ctm.S, ctm.T, ctm.B)}
+            for lane in LANES}
+    res = {}
+    for seed in RM_SEEDS:
+        arr, dests = heavy.inputs(seed, vph, p)
+        for lane in LANES:
+            j = junction(lane, scenario, (RM_GREEN, red), seed)
+            for rule in RULES:
+                o = ctm.simulate(rule, SLOT, j, arr, dests, lost=GR_LOST, test="entry", shadow=OTHER[rule])
+                o["delay"] = ctm.delay(o["wait"], j, arr, dests, profiles=prof[lane])
+                row = {k: o[k] for k in RM_KEYS}
+                row["sred_share"] = o["switchins_A_Sred"] / max(1.0, o["switchins_A"])
+                row["disagree_share"] = o["disagree"] / max(1.0, o["decisions"])
+                res.setdefault((lane, rule), []).append(row)
+    runs = []
+    for (lane, rule), rows in res.items():
+        r = {**head, "lane": lane, "rule": rule}
+        r.update({k: round(mean([x[k] for x in rows]), 4) for k in rows[0]})
+        runs.append(r)
+    cons = []
+    for lane in LANES:
+        con = {**head, "lane": lane}
+        for key in ("delay", "blocked_s", "sred_share", "s_full_s", "green_A", "switches", "upstream"):
+            d = [a[key] - b[key] for a, b in zip(res[lane, "g1"], res[lane, "g0"])]
+            lo, hi = base.boot_ci(d, resamples=2000)
+            con[f"d_{key}"], con[f"d_{key}_lo"], con[f"d_{key}_hi"] = round(mean(d), 4), round(lo, 4), round(hi, 4)
+        for rule in RULES:
+            con[f"disagree_share_{rule}"] = round(mean([x["disagree_share"] for x in res[lane, rule]]), 4)
+        cons.append(con)
+    return runs, cons
+
+
+def rm_conditions():
+    return [(*c, r) for c in cells() for r in RM_REDS]
+
+
 def gr_conditions():
     return [(*c, g, r) for c in cells() for g in GREENS for r in REDS]
 
 
 def run(processes=4, which="timing"):
-    fn, conds = (gr_condition, gr_conditions()) if which == "redgreen" else (condition, conditions())
+    fn, conds = {"redgreen": (gr_condition, gr_conditions()), "redmech": (rm_condition, rm_conditions()),
+                 "timing": (condition, conditions())}[which]
     with Pool(processes) as pool:
         out = pool.map(fn, conds, chunksize=1)
     ab.write(HERE / f"{which}_runs.csv", [r for rs, _ in out for r in rs])
@@ -135,6 +182,6 @@ def run(processes=4, which="timing"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    which = "redgreen" if args and args[0] == "redgreen" else "timing"
-    args = args[1:] if which == "redgreen" else args
+    which = args[0] if args and args[0] in ("redgreen", "redmech") else "timing"
+    args = args[1:] if which != "timing" else args
     run(int(args[0]) if args else 4, which)
