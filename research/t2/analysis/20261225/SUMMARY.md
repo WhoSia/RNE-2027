@@ -14,9 +14,11 @@ One signalised junction modelled with a cell transmission model (CTM; v = w = 1 
 | S3 | The penalty can beat skip-only, but only when every switch costs lost time. | 600–750 veh/h, 5-cell short link | 0 of 16 cells at 0 s lost time, 11 of 16 at 6 s (`HEAVY_RESULTS.md`); gain needs lost time on both directions (`MECH_RESULTS.md`). |
 | S4 | That gain is not about the shared lane's head-of-line blocking. | same | the penalty also wins with two lanes in 15 of 19 winning cells (`HEAVY_RESULTS.md`); C2 not supported, I < 0 in 2 of 14 (`C2_RESULTS.md`). |
 | S5 | The gain is not a lock between the 15 s decision grid and the downstream cycle. | 6 s lost time | sign changes with decision phase in 2 of 8 cells; 15-multiple cycles did not favour it (`timing/RESULTS.md`). |
-| S6 | The gain depends on how long the short link's downstream red lasts, not on its green. | shared lane, 6 s lost time | red 40 s: 4–6 of 8 cells at every green length; red 60 s: 1 of 8 (`timing/REDGREEN_RESULTS.md`). Seen again on new seeds: 6/8 vs 0/8 twice (`timing/REDMECH_RESULTS.md`, `timing/HOLD_RESULTS.md`). |
+| S6 | In that setting the gain depends on how long the short link's downstream red lasts, not on its green. | shared lane, 6 s lost time, 5-cell short link, 15 s decisions | red 40 s: 4–6 of 8 cells at every green length; red 60 s: 1 of 8 (`timing/REDGREEN_RESULTS.md`). Seen again on new seeds: 6/8 vs 0/8 twice (`timing/REDMECH_RESULTS.md`, `timing/HOLD_RESULTS.md`). |
 
-A sentence that stays inside these limits: "In this toy model, with 6 s lost time per switch and heavy demand on a shared lane, the occupancy penalty lowered delay when the short downstream link's red was about 40 s, and stopped helping when that red reached 50–60 s. Reducing blocked green on its own did not reliably reduce delay."
+| S7 | The gain is confined to a narrow region of decision interval and short-link length. | shared lane, 6 s lost time | at 10 s decisions the penalty lost at almost every red; with a 25-cell short link it almost never won; only 12 of 72 combinations had a gain at red 20 s (`timing/DEDUCE_RESULTS.md`). |
+
+A sentence that stays inside these limits: "In this toy model, with 6 s lost time per switch and heavy demand on a shared lane, the occupancy penalty lowered delay only in a narrow setting (a 5-cell short downstream link, decisions every 15 s, that link's red around 40 s); with 10 s decisions or a 25-cell link it mostly made delay worse. Reducing blocked green on its own did not reliably reduce delay."
 
 ## What cannot be said
 
@@ -27,13 +29,14 @@ A sentence that stays inside these limits: "In this toy model, with 6 s lost tim
 | N3 | "Less blocked green means less waiting." | S2. |
 | N4 | Why a long red removes the gain. | Four planned explanations failed: the rules agreeing more, return timing, blocked green (`timing/REDMECH_RESULTS.md`), switch-ins to A during the red (`timing/HOLD_RESULTS.md`; blocking them made g1 worse in 8 of 8). |
 | N5 | The earlier finding "the penalty helps with two blocked links at 5 s". | It mostly reverses in the CTM (`../20261224/ctm/RESULTS.md`). |
+| N7 | That the end of the gain is set by a law of red length, storage, saturation or decision count. | A test of four laws derived from the model found too few combinations with a gain to decide (`timing/DEDUCE_RESULTS.md`). |
 | N6 | Anything about real roads, other junctions, route choice or calibrated demand. | One synthetic junction, Bernoulli demand, empty start, 1800 s. |
 
 ## Two-lane control and two blocked links behave differently
 With two lanes and one blocked link, the gain survives every red length tried; with both short links blocked, longer green or longer red removes it (`timing/REDGREEN_RESULTS.md`, `timing/REDMECH_RESULTS.md`, exploratory). Any exhibition sentence should name the shared lane.
 
 ## Open questions
-- Why the gain disappears as the short link's red grows (N4).
+- Why the gain disappears as the short link's red grows (N4), and why it appears only near 15 s decisions and short links (S7).
 - Whether green share or red length is the driver: the planned test could not separate them fully, although with green share fixed at a third the gain also fell as red grew (`timing/REDGREEN_RESULTS.md`, exploratory).
 - Whether S2 holds as a planned test rather than an observation.
 
