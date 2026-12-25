@@ -7,6 +7,8 @@ Run: python timing.py [processes]            (writes timing_runs.csv and timing_
      python timing.py hold [processes]       (writes hold_runs.csv and hold_contrasts.csv here)
 Long-red mechanism: REDMECH_PLAN.md (committed before this code and the run, 1250c88).
 Hold variants: HOLD_PLAN.md (committed before this code and the run, 4973a59).
+     python timing.py deduce [processes]     (writes deduce_runs.csv and deduce_contrasts.csv here)
+Deductive boundary: DEDUCE_PLAN.md (committed before this code and the run, 1fc5e04, 1677331).
 """
 import random
 import sys
@@ -39,6 +41,8 @@ OTHER = {"g0": "g1", "g1": "g0"}
 HD_SEEDS, HD_RULES = range(1000, 1060), ("g0", "g1", "g0h", "g1h")
 HD_KEYS = ("delay", "upstream", "blocked_s", "switches", "green_A", "switchins_A", "switchins_A_Sred",
            "switchins_A_Sred_Bq", "held", "left")
+DD_SEEDS, DD_GREEN, DD_LOST = range(1100, 1160), 30, 6
+DD_SHORTS, DD_SLOTS, DD_REDS = (5, 15, 25), (10, 15, 20), (20, 30, 40, 50, 60, 70, 80)
 HD_PAIRS = (("g1", "g0"), ("g1h", "g0"), ("g1h", "g0h"), ("g0h", "g0"), ("g1h", "g1"))
 
 
@@ -54,25 +58,25 @@ def irregular(seed, link):
     return tuple(windows)
 
 
-def short_links(scenario, cycle, seed):
+def short_links(scenario, cycle, seed, short=SHORT):
     """cycle: seconds (green a third), "irregular", or a (green, red) pair (REDGREEN_PLAN.md)."""
     two = scenario == "two_block"
     if isinstance(cycle, tuple):
         g, c = cycle[0], cycle[0] + cycle[1]
-        s = ctm.LinkSpec(SHORT, g, 0, c)
-        b = ctm.LinkSpec(SHORT, g, c // 2, c) if two else ctm.LinkSpec(20)
+        s = ctm.LinkSpec(short, g, 0, c)
+        b = ctm.LinkSpec(short, g, c // 2, c) if two else ctm.LinkSpec(20)
     elif cycle == "irregular":
-        s = ctm.LinkSpec(SHORT, windows=irregular(seed, "S"))
-        b = ctm.LinkSpec(SHORT, windows=irregular(seed, "B")) if two else ctm.LinkSpec(20)
+        s = ctm.LinkSpec(short, windows=irregular(seed, "S"))
+        b = ctm.LinkSpec(short, windows=irregular(seed, "B")) if two else ctm.LinkSpec(20)
     else:
         g = round(cycle / 3)
-        s = ctm.LinkSpec(SHORT, g, 0, cycle)
-        b = ctm.LinkSpec(SHORT, g, cycle // 2, cycle) if two else ctm.LinkSpec(20)
+        s = ctm.LinkSpec(short, g, 0, cycle)
+        b = ctm.LinkSpec(short, g, cycle // 2, cycle) if two else ctm.LinkSpec(20)
     return s, b
 
 
-def junction(lane, scenario, cycle, seed):
-    s, b = short_links(scenario, cycle, seed)
+def junction(lane, scenario, cycle, seed, short=SHORT):
+    s, b = short_links(scenario, cycle, seed, short)
     if lane == "fifo":
         return ctm.Junction(s, ctm.LinkSpec(20), b, ctm.CU, 0, False)
     return ctm.Junction(s, ctm.LinkSpec(20), b, ctm.CU, ctm.CU, True)
@@ -204,6 +208,36 @@ def hd_condition(cond):
     return runs, cons
 
 
+def dd_condition(cond):
+    scenario, vph, p, short, slot, red = cond
+    head = {"scenario": scenario, "vph": vph, "p": p, "short_cells": short, "slot_s": slot, "green_s": DD_GREEN,
+            "red_s": red, "lost_s": DD_LOST, "phase_s": 0, "lane": "fifo"}
+    prof = {k: ctm.free_flow_profile(junction("fifo", scenario, 60, 0, short), k) for k in (ctm.S, ctm.T, ctm.B)}
+    res = {}
+    for seed in DD_SEEDS:
+        arr, dests = heavy.inputs(seed, vph, p)
+        j = junction("fifo", scenario, (DD_GREEN, red), seed, short)
+        for rule in RULES:
+            o = ctm.simulate(rule, slot, j, arr, dests, lost=DD_LOST, test="entry")
+            o["delay"] = ctm.delay(o["wait"], j, arr, dests, profiles=prof)
+            res.setdefault(rule, []).append({k: o[k] for k in ("delay", "blocked_s", "switches", "left")})
+    runs = []
+    for rule, rows in res.items():
+        r = {**head, "rule": rule}
+        r.update({k: round(mean([x[k] for x in rows]), 3) for k in rows[0]})
+        runs.append(r)
+    con = dict(head)
+    for key in ("delay", "blocked_s", "switches"):
+        d = [a[key] - b[key] for a, b in zip(res["g1"], res["g0"])]
+        lo, hi = base.boot_ci(d, resamples=2000)
+        con[f"d_{key}"], con[f"d_{key}_lo"], con[f"d_{key}_hi"] = round(mean(d), 3), round(lo, 3), round(hi, 3)
+    return runs, [con]
+
+
+def dd_conditions():
+    return [(*c, L, slot, r) for c in cells() for L in DD_SHORTS for slot in DD_SLOTS for r in DD_REDS]
+
+
 def hd_conditions():
     return [(*c, r) for c in cells() for r in RM_REDS]
 
@@ -219,6 +253,7 @@ def gr_conditions():
 def run(processes=4, which="timing"):
     fn, conds = {"redgreen": (gr_condition, gr_conditions()), "redmech": (rm_condition, rm_conditions()),
                  "hold": (hd_condition, hd_conditions()),
+                 "deduce": (dd_condition, dd_conditions()),
                  "timing": (condition, conditions())}[which]
     with Pool(processes) as pool:
         out = pool.map(fn, conds, chunksize=1)
@@ -228,6 +263,6 @@ def run(processes=4, which="timing"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    which = args[0] if args and args[0] in ("redgreen", "redmech", "hold") else "timing"
+    which = args[0] if args and args[0] in ("redgreen", "redmech", "hold", "deduce") else "timing"
     args = args[1:] if which != "timing" else args
     run(int(args[0]) if args else 4, which)
