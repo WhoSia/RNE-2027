@@ -38,7 +38,7 @@ From `redgreen_contrasts.csv` (`fifo`, G = 20 s, L = 5, Δ = 15 s; seeds 800–8
 | D4 | k = 3.11 | Δ = 10: 31.1 · Δ = 15: 46.7 · Δ = 20: 62.2 |
 | D2 | x* = 0.727 | 650 p 0.5: 90.8 · 650 p 0.75: 50.5 · 700 p 0.5: 82.2 · 700 p 0.75: 44.8 |
 
-D2 already fits the calibration data poorly (it implies R* from 32 to 64 s across those cells while they all sat at 45–55 s); it is kept because it makes a clear prediction.
+D2 already fits the calibration data poorly (with G = 20 s it implies R* from about 30 to 61 s across those cells, while they all sat at 45–55 s); it is kept because it makes a clear prediction.
 
 ## Run
 Vary the quantities the laws disagree on:
@@ -58,7 +58,7 @@ Vary the quantities the laws disagree on:
 - E0 the gain exists: at L = 5, Δ = 15 s, at least 4 of 8 cells have a boundary (gain at R = 20).
 - E_L (storage): mean R*_obs(L = 25) − R*_obs(L = 5) at Δ = 15 s is at least +10 s. D3 predicts +20; D1, D2, D4 predict 0.
 - E_Δ (decisions): mean R*_obs(Δ = 20) − R*_obs(Δ = 10) at L = 5 is at least +15 s. D4 predicts +31; D1, D2, D3 predict 0.
-- E_λ (saturation): mean R*_obs over p 0.75 cells minus over p 0.5 cells (L = 5, Δ = 15 s) is at most −10 s. D2 predicts about −39; D1, D3, D4 predict 0.
+- E_λ (saturation): mean R*_obs over p 0.75 cells minus over p 0.5 cells (L = 5, Δ = 15 s) is at most −10 s. D2 predicts about −36 after clipping to 85; D1, D3, D4 predict 0.
 - Scoring: mean absolute error of each law's predicted R* (clipped to 15–85) against R*_obs over all combinations with a boundary. The law with the smallest error is reported as the best of the four; any law with error above 10 s (one grid step) is reported as not fitting.
 
 Claude's expectation, written now: E0 holds; D2 fails (it already misfits); between D1, D3 and D4 there is no strong reason, with a slight lean to D3 because it is the only law built from the shared lane's own blocking.
