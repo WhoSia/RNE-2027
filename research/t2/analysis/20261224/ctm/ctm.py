@@ -22,6 +22,7 @@ against the papers line by line):
 Blocked green ("못 가는 녹색") is a green, ready second in which the green approach has vehicles in a
 stopline cell and moves nothing across the stopline because the receiving room it needs is zero.
 """
+import copy
 from bisect import bisect_right
 from collections import deque
 from dataclasses import dataclass
@@ -382,8 +383,42 @@ def free_flow_profile(j, k, horizon=200):
     return prof
 
 
+def oracle_pick(app, links, phase, t, slot, ready_at, lost_for, rooms, test="entry"):
+    """One-slot oracle of 20261225/timing/SLOT_PLAN.md. At a decision point at second t (links already
+    stepped for t, arrivals of t added, `rooms` = start-of-step rooms of t), copy the state and run the
+    slot [t, t + slot) forward once with each pick, with no new arrivals: keeping the current phase keeps
+    any lost time still running (ready_at), a switch charges lost_for(pick). Signals follow their schedule.
+    The pick whose stopline crossings over the slot are larger wins; ties go to the current phase. Then the
+    same skip as `choose`: if the pick cannot send now and the other can, take the other. The live state
+    is not touched. Returns (pick, crossings by pick)."""
+    got = {}
+    for a in (0, 1):
+        ap, lk = copy.deepcopy(app), copy.deepcopy(links)
+        ready = ready_at if a == phase else t + lost_for(a)
+        crossed = 0.0
+        for s in range(t, t + slot):
+            if s > t:
+                rooms_s = {k: L.room() for k, L in lk.items()}
+                for L in lk.values():
+                    L.step(s)
+            else:
+                rooms_s = dict(rooms)  # approach steps use up rooms in place; the live run keeps its own
+            green = s >= ready
+            for a_i, x in enumerate(ap):
+                moved, _, _ = x.step(green and a_i == a, rooms_s)
+                for k, y in moved.items():
+                    lk[k].add(y)
+                crossed += sum(moved.values())
+        got[a] = crossed
+    other = 1 - phase
+    pick = other if got[other] > got[phase] + EPS else phase
+    if not can_send(app[pick], links, test) and can_send(app[1 - pick], links, test):
+        pick = 1 - pick
+    return pick, got
+
+
 def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None, lost_mode="both",
-             grid_phase=0, shadow=None, hold=False):
+             grid_phase=0, shadow=None, hold=False, oracle=False):
     """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
 
     test: the "can send" test used by the skip and the tie-break. Fixed default from 2026-12-24 on:
@@ -401,6 +436,11 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     and approach B has vehicles (out["held"] counts refusals). out["switchins_A_Sred_Bq"] counts switch-ins
     to A made while S is red and B has vehicles. Used by 20261225/timing/HOLD_PLAN.md; False is the
     earlier behaviour.
+    oracle: evaluate the one-slot oracle (`oracle_pick`) at every decision point without acting on it.
+    out["sred_decisions"] counts decision points while S is red, out["sred_oracle_mismatch"] those where
+    the rule's pick differs from the oracle's; out["dis_shadow_oracle"] counts decision points where the
+    shadow rule disagrees with the rule and agrees with the oracle. policy "oracle" (g-star of SLOT_PLAN.md)
+    acts on the oracle's pick. Both used by 20261225/timing/SLOT_PLAN.md; False is the earlier behaviour.
 
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
@@ -408,7 +448,8 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     app = [SharedApproach(j.approach_cells, j.pocket, j.shared_stopline), SimpleApproach(j.approach_cells)]
     out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s", "switches",
                          "green_A", "green_B", "switchins_A", "futile_A", "switchins_A_Sred",
-                         "disagree", "decisions", "s_full_s", "held", "switchins_A_Sred_Bq"), 0.0)
+                         "disagree", "decisions", "s_full_s", "held", "switchins_A_Sred_Bq",
+                         "sred_decisions", "sred_oracle_mismatch", "dis_shadow_oracle"), 0.0)
     pending, crossed_a = False, 0.0
 
     def lost_for(new):
@@ -456,10 +497,19 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
                 switched(phase, t)
         elif t and (t - grid_phase) % param == 0:
             decision_point()
-            new = choose(policy, app, links, phase, test)
+            orc = None
+            if oracle or policy == "oracle":
+                orc, _ = oracle_pick(app, links, phase, t, param, ready_at, lost_for, rooms, test)
+            new = orc if policy == "oracle" else choose(policy, app, links, phase, test)
             if shadow is not None:
                 out["decisions"] += 1
-                out["disagree"] += int(choose(shadow, app, links, phase, test) != new)
+                sh = choose(shadow, app, links, phase, test)
+                out["disagree"] += int(sh != new)
+                if orc is not None:
+                    out["dis_shadow_oracle"] += int(sh != new and sh == orc)
+            if orc is not None and not j.s_link.is_green(t):
+                out["sred_decisions"] += 1
+                out["sred_oracle_mismatch"] += int(new != orc)
             b_waiting = app[1].amount() > EPS
             if hold and new == 0 and phase == 1 and not j.s_link.is_green(t) and b_waiting:
                 new = 1

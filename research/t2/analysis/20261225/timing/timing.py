@@ -11,6 +11,8 @@ Hold variants: HOLD_PLAN.md (committed before this code and the run, 4973a59).
 Deductive boundary: DEDUCE_PLAN.md (committed before this code and the run, 1fc5e04, 1677331).
      python timing.py ratio [processes]      (writes ratio_runs.csv and ratio_contrasts.csv here)
 Lost-time ratio: RATIO_PLAN.md (committed before this code and the run, 0515e78).
+    python timing.py slot [processes]       (writes slot_runs.csv and slot_contrasts.csv here)
+Decision interval: SLOT_PLAN.md (committed before this code and the run, e3e133d).
 """
 import random
 import sys
@@ -48,6 +50,8 @@ DD_SHORTS, DD_SLOTS, DD_REDS = (5, 15, 25), (10, 15, 20), (20, 30, 40, 50, 60, 7
 RT_SEEDS = range(1200, 1260)
 RT_POINTS = ((0, 10), (0, 15), (0, 20), (2, 10), (3, 15), (4, 20), (4, 10), (6, 15), (8, 20),
              (6, 10), (9, 15), (12, 20), (2, 15), (4, 15), (2, 20), (6, 20), (8, 10))
+SL_SEEDS, SL_SLOTS, SL_LOSTS = range(1300, 1360), (10, 12, 14, 16, 18, 20, 25, 30), (0, 4)
+SL_RULES = ("g0", "g1", "oracle")
 HD_PAIRS = (("g1", "g0"), ("g1h", "g0"), ("g1h", "g0h"), ("g0h", "g0"), ("g1h", "g1"))
 
 
@@ -270,6 +274,48 @@ def rt_condition(cond):
     return runs, [con]
 
 
+def sl_condition(cond):
+    scenario, vph, p, lost, slot = cond
+    head = {"scenario": scenario, "vph": vph, "p": p, "lost_s": lost, "slot_s": slot, "green_s": 20, "red_s": 40,
+            "short_cells": SHORT, "phase_s": 0, "lane": "fifo"}
+    prof = {k: ctm.free_flow_profile(junction("fifo", scenario, 60, 0), k) for k in (ctm.S, ctm.T, ctm.B)}
+    j = junction("fifo", scenario, (20, 40), 0)
+    keys = ("delay", "blocked_s", "switches", "left", "disagree", "dis_shadow_oracle", "sred_decisions",
+            "sred_oracle_mismatch")
+    res = {}
+    for seed in SL_SEEDS:
+        arr, dests = heavy.inputs(seed, vph, p)
+        for rule in SL_RULES:
+            kw = {"g0": {"shadow": "g1", "oracle": True}, "g1": {"oracle": True}, "oracle": {}}[rule]
+            o = ctm.simulate(rule, slot, j, arr, dests, lost=lost, test="entry", **kw)
+            o["delay"] = ctm.delay(o["wait"], j, arr, dests, profiles=prof)
+            res.setdefault(rule, []).append({k: o[k] for k in keys})
+    runs = []
+    for rule, rows in res.items():
+        r = {**head, "rule": rule}
+        r.update({k: round(mean([x[k] for x in rows]), 4) for k in rows[0]})
+        runs.append(r)
+    cons = []
+    g0 = res["g0"]
+    m_den = sum(x["disagree"] for x in g0)
+    e_den = sum(x["sred_decisions"] for x in g0)
+    for rule in ("g1", "oracle"):
+        con = {**head, "rule": rule,
+               "m": round(sum(x["dis_shadow_oracle"] for x in g0) / m_den, 4) if m_den else "",
+               "disagree_g0": m_den,
+               "e_g0": round(sum(x["sred_oracle_mismatch"] for x in g0) / e_den, 4) if e_den else ""}
+        for key in ("delay", "blocked_s", "switches"):
+            d = [a[key] - b[key] for a, b in zip(res[rule], g0)]
+            lo, hi = base.boot_ci(d, resamples=2000)
+            con[f"d_{key}"], con[f"d_{key}_lo"], con[f"d_{key}_hi"] = round(mean(d), 3), round(lo, 3), round(hi, 3)
+        cons.append(con)
+    return runs, cons
+
+
+def sl_conditions():
+    return [(*c, lost, slot) for c in cells() for lost in SL_LOSTS for slot in SL_SLOTS]
+
+
 def ctm_horizon():
     return HORIZON
 
@@ -295,6 +341,7 @@ def run(processes=4, which="timing"):
                  "hold": (hd_condition, hd_conditions()),
                  "deduce": (dd_condition, dd_conditions()),
                  "ratio": (rt_condition, rt_conditions()),
+                 "slot": (sl_condition, sl_conditions()),
                  "timing": (condition, conditions())}[which]
     with Pool(processes) as pool:
         out = pool.map(fn, conds, chunksize=1)
@@ -304,6 +351,6 @@ def run(processes=4, which="timing"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    which = args[0] if args and args[0] in ("redgreen", "redmech", "hold", "deduce", "ratio") else "timing"
+    which = args[0] if args and args[0] in ("redgreen", "redmech", "hold", "deduce", "ratio", "slot") else "timing"
     args = args[1:] if which != "timing" else args
     run(int(args[0]) if args else 4, which)
