@@ -383,7 +383,7 @@ def free_flow_profile(j, k, horizon=200):
 
 
 def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None, lost_mode="both",
-             grid_phase=0, shadow=None):
+             grid_phase=0, shadow=None, hold=False):
     """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
 
     test: the "can send" test used by the skip and the tie-break. Fixed default from 2026-12-24 on:
@@ -397,6 +397,10 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     out["disagree"] counts decision points where it would choose differently, out["decisions"] all
     decision points (both 0 when shadow is None). out["s_full_s"] counts seconds the S link is full at
     the end of the step. Used by 20261225/timing/REDMECH_PLAN.md; neither changes the run.
+    hold: refuse a switch from B into A at a decision point while the S link's downstream signal is red
+    and approach B has vehicles (out["held"] counts refusals). out["switchins_A_Sred_Bq"] counts switch-ins
+    to A made while S is red and B has vehicles. Used by 20261225/timing/HOLD_PLAN.md; False is the
+    earlier behaviour.
 
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
@@ -404,7 +408,7 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     app = [SharedApproach(j.approach_cells, j.pocket, j.shared_stopline), SimpleApproach(j.approach_cells)]
     out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s", "switches",
                          "green_A", "green_B", "switchins_A", "futile_A", "switchins_A_Sred",
-                         "disagree", "decisions", "s_full_s"), 0.0)
+                         "disagree", "decisions", "s_full_s", "held", "switchins_A_Sred_Bq"), 0.0)
     pending, crossed_a = False, 0.0
 
     def lost_for(new):
@@ -456,6 +460,12 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
             if shadow is not None:
                 out["decisions"] += 1
                 out["disagree"] += int(choose(shadow, app, links, phase, test) != new)
+            b_waiting = app[1].amount() > EPS
+            if hold and new == 0 and phase == 1 and not j.s_link.is_green(t) and b_waiting:
+                new = 1
+                out["held"] += 1
+            if new == 0 and phase == 1 and not j.s_link.is_green(t) and b_waiting:
+                out["switchins_A_Sred_Bq"] += 1
             if new != phase:
                 phase, ready_at = new, t + lost_for(new)
                 switched(new, t)

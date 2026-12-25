@@ -4,7 +4,9 @@ Green and red lengths apart: REDGREEN_PLAN.md (committed before this code and th
 Run: python timing.py [processes]            (writes timing_runs.csv and timing_contrasts.csv here)
      python timing.py redgreen [processes]   (writes redgreen_runs.csv and redgreen_contrasts.csv here)
      python timing.py redmech [processes]    (writes redmech_runs.csv and redmech_contrasts.csv here)
+     python timing.py hold [processes]       (writes hold_runs.csv and hold_contrasts.csv here)
 Long-red mechanism: REDMECH_PLAN.md (committed before this code and the run, 1250c88).
+Hold variants: HOLD_PLAN.md (committed before this code and the run, 4973a59).
 """
 import random
 import sys
@@ -34,6 +36,10 @@ RM_SEEDS, RM_GREEN, RM_REDS = range(900, 960), 20, (40, 50, 60)
 RM_KEYS = ("delay", "upstream", "blocked_s", "switches", "green_A", "switchins_A", "switchins_A_Sred",
            "s_full_s", "disagree", "decisions", "left")
 OTHER = {"g0": "g1", "g1": "g0"}
+HD_SEEDS, HD_RULES = range(1000, 1060), ("g0", "g1", "g0h", "g1h")
+HD_KEYS = ("delay", "upstream", "blocked_s", "switches", "green_A", "switchins_A", "switchins_A_Sred",
+           "switchins_A_Sred_Bq", "held", "left")
+HD_PAIRS = (("g1", "g0"), ("g1h", "g0"), ("g1h", "g0h"), ("g0h", "g0"), ("g1h", "g1"))
 
 
 @lru_cache(maxsize=None)
@@ -163,6 +169,45 @@ def rm_condition(cond):
     return runs, cons
 
 
+def hd_condition(cond):
+    scenario, vph, p, red = cond
+    head = {"scenario": scenario, "vph": vph, "p": p, "green_s": RM_GREEN, "red_s": red, "lost_s": GR_LOST,
+            "phase_s": 0, "short_cells": SHORT, "slot_s": SLOT}
+    prof = {lane: {k: ctm.free_flow_profile(junction(lane, scenario, 60, 0), k) for k in (ctm.S, ctm.T, ctm.B)}
+            for lane in LANES}
+    res = {}
+    for seed in HD_SEEDS:
+        arr, dests = heavy.inputs(seed, vph, p)
+        for lane in LANES:
+            j = junction(lane, scenario, (RM_GREEN, red), seed)
+            for rule in HD_RULES:
+                o = ctm.simulate(rule.rstrip("h"), SLOT, j, arr, dests, lost=GR_LOST, test="entry",
+                                 hold=rule.endswith("h"))
+                o["delay"] = ctm.delay(o["wait"], j, arr, dests, profiles=prof[lane])
+                row = {k: o[k] for k in HD_KEYS}
+                row["sred_share"] = o["switchins_A_Sred"] / max(1.0, o["switchins_A"])
+                res.setdefault((lane, rule), []).append(row)
+    runs = []
+    for (lane, rule), rows in res.items():
+        r = {**head, "lane": lane, "rule": rule}
+        r.update({k: round(mean([x[k] for x in rows]), 4) for k in rows[0]})
+        runs.append(r)
+    cons = []
+    for lane in LANES:
+        for a, b in HD_PAIRS:
+            con = {**head, "lane": lane, "pair": f"{a}-{b}"}
+            for key in ("delay", "blocked_s", "switches", "green_A", "sred_share"):
+                d = [x[key] - y[key] for x, y in zip(res[lane, a], res[lane, b])]
+                lo, hi = base.boot_ci(d, resamples=2000)
+                con[f"d_{key}"], con[f"d_{key}_lo"], con[f"d_{key}_hi"] = round(mean(d), 4), round(lo, 4), round(hi, 4)
+            cons.append(con)
+    return runs, cons
+
+
+def hd_conditions():
+    return [(*c, r) for c in cells() for r in RM_REDS]
+
+
 def rm_conditions():
     return [(*c, r) for c in cells() for r in RM_REDS]
 
@@ -173,6 +218,7 @@ def gr_conditions():
 
 def run(processes=4, which="timing"):
     fn, conds = {"redgreen": (gr_condition, gr_conditions()), "redmech": (rm_condition, rm_conditions()),
+                 "hold": (hd_condition, hd_conditions()),
                  "timing": (condition, conditions())}[which]
     with Pool(processes) as pool:
         out = pool.map(fn, conds, chunksize=1)
@@ -182,6 +228,6 @@ def run(processes=4, which="timing"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    which = args[0] if args and args[0] in ("redgreen", "redmech") else "timing"
+    which = args[0] if args and args[0] in ("redgreen", "redmech", "hold") else "timing"
     args = args[1:] if which != "timing" else args
     run(int(args[0]) if args else 4, which)
