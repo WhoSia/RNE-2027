@@ -25,7 +25,7 @@ V1, V2 and V3 all failed, so: **none of the three planned accounts explains why 
 - **Less blocked green without less delay.** At red 60 s, g1 still had less blocked green than g0 in 6 of 8 `fifo` cells (interval below 0), yet lowered delay in none. In this model, cutting "못 가는 녹색" did not by itself cut total delay. This bears directly on the project's question and is worth a planned test.
 - **Switching back into A during S red.** At red 60 s, g1's share of switch-ins to A that happen while S is red is higher than g0's in all 8 `fifo` cells (Δ +0.05 to +0.40, intervals above 0); at red 40 s the Δ is mixed and near 0. Each such switch-in costs 6 s of lost time. This is a candidate cause, not tested here.
 - `two_block`, p 0.75 cells already lean against the penalty at red 40 and lose more at 50–60 (+21k to +25k veh·s).
-- `bypass` keeps the gain in `one_block` at every red (smaller as red grows); there g1 returns to A during S red less often than g0 at all reds.
+- `bypass` keeps the gain in `one_block` at every red (smaller as red grows); there g1 returns to A during S red less often than g0 (interval below 0 in 11 of the 12 `one_block` cell-red pairs).
 
 ## Threats
 Hypotheses written after the red effect was seen; fresh seeds guard only against noise. The disagreement share is per decision point and does not weigh how much each disagreement matters. Green share falls as red grows. Four `two_block` cells carry most sign changes. One toy junction; Bernoulli demand; empty start; 1800 s; `bypass` doubles storage.
