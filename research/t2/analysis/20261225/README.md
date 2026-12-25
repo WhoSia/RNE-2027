@@ -18,6 +18,6 @@ Summary of what these runs allow and do not allow us to say: [SUMMARY.md](SUMMAR
   - Only 12 of 72 (cell, length, decision interval) combinations have a gain to put a boundary on, so no derived law can be said to place it. The gain lives in a narrow region: 5–15 cells and 15 s decisions; at 10 s decisions or 25 cells the penalty loses almost everywhere.
 - [Lost-time ratio plan](timing/RATIO_PLAN.md): is the gain set by ℓ/Δ, the share of each decision interval lost to a switch (switching-budget derivation s* = (1 − Λ/Q)Δ/ℓ), or by Δ − ℓ, ℓ or Δ alone? 17 (ℓ, Δ) points, seeds 1200–1259, 16,320 runs. Run 2026-12-25: [results](timing/RATIO_RESULTS.md).
   - None of the four laws held; the switching-budget derivation is contradicted (largest gain where both rules switch far above s*). The decision interval dominates: 10 s almost no gain, 20 s gain in 6–8 of 8 cells at every lost time including 0; at 15 s the gain grows with lost time.
-
 - [Decision-interval plan](timing/SLOT_PLAN.md): why the decision interval decides the gain. Derivation: a committed A slot loses the green after the short link blocks, b = max(0, Δ − ℓ_sw − r/(pQ)); measured with a one-slot oracle that runs the slot forward with each pick. Δ 10–30 s × ℓ 0, 4; rules g0, g1, oracle-led g★; seeds 1300–1359, 23,040 runs. Not run yet.
+
 Research log: Drive folder "20261225 김우준의 사유".
