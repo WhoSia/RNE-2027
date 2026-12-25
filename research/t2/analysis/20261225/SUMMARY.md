@@ -22,7 +22,7 @@ A sentence that stays inside these limits: "In this toy model, with 6 s lost tim
 
 | # | statement to avoid | why |
 | --- | --- | --- |
-| N1 | "The penalty helps under heavy demand" as a property of the rule. | Only with lost time (S3) and short reds (S6); without lost time its sign moves with timing (13 of 80 settings below 0, others above; `timing/RESULTS.md`). |
+| N1 | "The penalty helps under heavy demand" as a property of the rule. | Only with lost time (S3) and short reds (S6); without lost time its sign moves with timing (13 of 80 cell-settings below 0 and 38 above, shared lane; `timing/RESULTS.md`). |
 | N2 | "The penalty helps because it fixes head-of-line blocking." | S4. |
 | N3 | "Less blocked green means less waiting." | S2. |
 | N4 | Why a long red removes the gain. | Four planned explanations failed: the rules agreeing more, return timing, blocked green (`timing/REDMECH_RESULTS.md`), switch-ins to A during the red (`timing/HOLD_RESULTS.md`; blocking them made g1 worse in 8 of 8). |
