@@ -1,0 +1,44 @@
+# What the CTM work of 2026-12-24 and 12-25 lets us say, and what it does not
+
+Status: summary of runs already reported; no new run. Written 2026-12-25 by Claude at the user's request. Every number below comes from the results file named beside it. Synthetic, uncalibrated, one toy junction. Nothing here is about real roads.
+
+## Setting in one paragraph
+One signalised junction modelled with a cell transmission model (CTM; v = w = 1 cell/s, jam 1 veh/cell, capacity 0.5 veh/s). Approach A is one shared lane for two destinations, S (a short link, 5 cells) and T; approach B goes to its own link. A vehicle at the front bound for a full link holds everyone behind it (FIFO diverge). `bypass` replaces the shared lane with two lanes as a control. Every 15 s a rule picks the green: skip-only g0 (queue minus downstream occupancy, skip an approach that cannot enter) or the occupancy penalty g1 (the short link's occupancy counted four times). Each switch can cost lost time. Comparisons are paired over seeds with 95 % bootstrap intervals; results are counts of cells.
+
+## What can be said (within this model)
+
+| # | statement | condition | evidence |
+| --- | --- | --- | --- |
+| S1 | The CTM reproduces hand-calculated LWR shock and spillback times to within 1 s. | test cases | `../20261224/ctm/LWR_CHECK.md` |
+| S2 | Cutting blocked green ("못 가는 녹색") does not reliably cut total delay. | heavy demand, 15 s decisions | g1 cut blocked green in 52 of 64 cells; delay fell in 19, rose in 13 (`../20261224/ctm/HEAVY_RESULTS.md`). At short-link red 60 s, blocked green fell in 6 of 8 shared-lane cells and delay in 0 (`timing/REDMECH_RESULTS.md`, exploratory). |
+| S3 | The penalty can beat skip-only, but only when every switch costs lost time. | 600–750 veh/h, 5-cell short link | 0 of 16 cells at 0 s lost time, 11 of 16 at 6 s (`HEAVY_RESULTS.md`); gain needs lost time on both directions (`MECH_RESULTS.md`). |
+| S4 | That gain is not about the shared lane's head-of-line blocking. | same | the penalty also wins with two lanes in 15 of 19 winning cells (`HEAVY_RESULTS.md`); C2 not supported, I < 0 in 2 of 14 (`C2_RESULTS.md`). |
+| S5 | The gain is not a lock between the 15 s decision grid and the downstream cycle. | 6 s lost time | sign changes with decision phase in 2 of 8 cells; 15-multiple cycles did not favour it (`timing/RESULTS.md`). |
+| S6 | The gain depends on how long the short link's downstream red lasts, not on its green. | shared lane, 6 s lost time | red 40 s: 4–6 of 8 cells at every green length; red 60 s: 1 of 8 (`timing/REDGREEN_RESULTS.md`). Seen again on new seeds: 6/8 vs 0/8 twice (`timing/REDMECH_RESULTS.md`, `timing/HOLD_RESULTS.md`). |
+
+A sentence that stays inside these limits: "In this toy model, with 6 s lost time per switch and heavy demand on a shared lane, the occupancy penalty lowered delay when the short downstream link's red was about 40 s, and stopped helping when that red reached 50–60 s. Reducing blocked green on its own did not reliably reduce delay."
+
+## What cannot be said
+
+| # | statement to avoid | why |
+| --- | --- | --- |
+| N1 | "The penalty helps under heavy demand" as a property of the rule. | Only with lost time (S3) and short reds (S6); without lost time its sign moves with timing (13 of 80 settings below 0, others above; `timing/RESULTS.md`). |
+| N2 | "The penalty helps because it fixes head-of-line blocking." | S4. |
+| N3 | "Less blocked green means less waiting." | S2. |
+| N4 | Why a long red removes the gain. | Four planned explanations failed: the rules agreeing more, return timing, blocked green (`timing/REDMECH_RESULTS.md`), switch-ins to A during the red (`timing/HOLD_RESULTS.md`; blocking them made g1 worse in 8 of 8). |
+| N5 | The earlier finding "the penalty helps with two blocked links at 5 s". | It mostly reverses in the CTM (`../20261224/ctm/RESULTS.md`). |
+| N6 | Anything about real roads, other junctions, route choice or calibrated demand. | One synthetic junction, Bernoulli demand, empty start, 1800 s. |
+
+## Two-lane control and two blocked links behave differently
+With two lanes and one blocked link, the gain survives every red length tried; with both short links blocked, longer green or longer red removes it (`timing/REDGREEN_RESULTS.md`, `timing/REDMECH_RESULTS.md`, exploratory). Any exhibition sentence should name the shared lane.
+
+## Open questions
+- Why the gain disappears as the short link's red grows (N4).
+- Whether green share or red length is the driver: the planned test could not separate them fully, although with green share fixed at a third the gain also fell as red grew (`timing/REDGREEN_RESULTS.md`, exploratory).
+- Whether S2 holds as a planned test rather than an observation.
+
+## Record of predictions
+Claude wrote an expectation before every run. Held as written: C2 (P1 holds, P2 and P3 fail), green/red (U0, U1 hold, U2 fails). Wrong in part: CTM comparison, heavy demand (H4), mechanism (K2, K3), timing (T2, T3, T1 guessed), long-red (V1, V3), hold (W1). The model often disagreed with Claude's guesses; the plans were committed first so that this is visible.
+
+## Limits
+All plans after the first were written after seeing earlier results; fresh seeds guard only against noise. `bypass` doubles storage. Code and analysis by Claude, not independently reproduced.
