@@ -14,5 +14,6 @@ Summary of what these runs allow and do not allow us to say: [SUMMARY.md](SUMMAR
   - Exploratory: at red 60 g1 still cut blocked green in 6/8 fifo cells but delay in none; and g1 switched back into A during S red more than g0 in all 8.
 - [Hold plan](timing/HOLD_PLAN.md): does g1 get its gain back at red 60 s if it may not switch into A while the short link is red? Rules g0, g1 and hold variants g0h, g1h; seeds 1000–1059, 11,520 runs. Run 2026-12-25: [results](timing/HOLD_RESULTS.md).
   - W0 held, W1 and W2 failed (fifo): stopping switch-ins to A during S red made g1 worse at red 60 s in 8/8 cells. Those switch-ins are not the cause; the long-red exception stays unexplained after four tries.
+- [Deductive boundary plan](timing/DEDUCE_PLAN.md): the red length where the gain ends, derived from the model (entrance-blocked time R − L, downstream saturation, decisions per red) and tested by moving short-link length, decision interval and demand; seeds 1100–1159, 60,480 runs. Not run yet.
 
 Research log: Drive folder "20261225 김우준의 사유".
