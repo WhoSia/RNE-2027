@@ -7,5 +7,6 @@ Continues [2026-12-24](../20261224/README.md) (CTM junction in `../20261224/ctm`
   - Reading: the gain at 6 s lost time is not a decision-grid/cycle lock; it survives phase changes and 45/50 s/irregular cycles, is weaker at 70 s and disappears at 90 s. Without lost time the effect is small and its sign moves with timing. Cause still open.
 - [Green and red plan](timing/REDGREEN_PLAN.md): why the gain vanishes at the 90 s cycle; green 20/25/30 s × red 40/50/60 s, seeds 800–859, 17,280 runs. Run 2026-12-25: [results](timing/REDGREEN_RESULTS.md).
   - U0 and U1 held, U2 failed (fifo): a long red on the short link removes the gain (red 40 s: 4–6/8 cells; red 60 s: 1/8 at every green); green length does not. The 90 s exception is a red-length effect. Green share moves with red (threat). With bypass, one_block keeps the gain everywhere and two_block loses it when either length grows (exploratory).
+- [Long-red mechanism plan](timing/REDMECH_PLAN.md): what g0 and g1 do differently at short-link red 40/50/60 s (disagreement at decision points, time the short link is full, return timing, blocked green); seeds 900–959, 5,760 runs. Not run yet.
 
 Research log: Drive folder "20261225 김우준의 사유".
