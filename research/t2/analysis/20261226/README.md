@@ -2,6 +2,9 @@
 
 Continues [2026-12-25](../20261225/README.md) (CTM junction in `../20261224/ctm`, runners in `../20261225/timing`). Synthetic, uncalibrated; nothing here is about real roads. Current decision pointer unchanged.
 
-- [Look-ahead plan](lookahead/PLAN.md): does cutting blocked green by looking one decision ahead cut total delay? Rules g0, g1, the exact one-slot oracle g★, and two count-based look-aheads (gd with the downstream signal plan, gd0 with the current signal only); decision interval 10/15/20 s × lost time 0/6 s × short-link red 40/60 s; seeds 1400–1459, 28,800 runs. Not run yet.
+- [Look-ahead plan](lookahead/PLAN.md): does cutting blocked green by looking one decision ahead cut total delay? Rules g0, g1, the exact one-slot oracle g★, and two count-based look-aheads (gd with the downstream signal plan, gd0 with the current signal only); decision interval 10/15/20 s × lost time 0/6 s × short-link red 40/60 s; seeds 1400–1459, 28,800 runs. Run 2026-12-26: [results](lookahead/RESULTS.md).
+  - K1 failed: even with look-ahead, cutting blocked green cut delay in only 0.68 of cases (exact copy 0.83, count rule 0.66, current signal only 0.53; penalty 0.24, K2 held). The count rule loses at 10 s decisions but wins in 6–8 of 8 cells at 15–20 s, including red 60 s where the penalty does not (K5 held).
+
+Summary of what the runs so far allow us to say: [SUMMARY.md](../20261225/SUMMARY.md) (updated 2026-12-26).
 
 Research log: Drive folder "20261226 김우준의 사유".
