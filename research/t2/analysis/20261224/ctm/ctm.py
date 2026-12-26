@@ -417,6 +417,43 @@ def oracle_pick(app, links, phase, t, slot, ready_at, lost_for, rooms, test="ent
     return pick, got
 
 
+def count_pick(app, links, phase, t, slot, ready_at, lost_for, test="entry", plan=True):
+    """Count look-ahead gd (plan=True) or gd0 (plan=False) of 20261226/lookahead/PLAN.md. Estimates each
+    pick's crossings over [t, t + slot) from counts, without a copy of the model: usable green u (switch:
+    slot - lost; keep: what is left after lost time still running), room on each link k = free cells +
+    Q * green seconds of k's exit in the slot (gd: from the signal plan; gd0: slot if green now, else 0),
+    then the pick's vehicles in queue order within budget Q * u, stopping at the first that does not fit
+    (FIFO). Travel time and arrivals are ignored. Larger estimate wins, ties keep the phase, then the skip of
+    `choose`. Returns (pick, estimates)."""
+    est = {}
+    for a in (0, 1):
+        start = max(ready_at, t) if a == phase else t + lost_for(a)
+        budget = Q * max(0, t + slot - start)
+        room = {}
+        for k, L in links.items():
+            if plan:
+                g = sum(1 for s in range(t, t + slot) if L.spec.is_green(s))
+            else:
+                g = slot if L.spec.is_green(t) else 0
+            room[k] = L.spec.cells * N - L.occupancy() + Q * g
+        taken = 0.0
+        for x, k in app[a].order():
+            if budget <= EPS:
+                break
+            y = max(0.0, min(x, budget, room[k]))
+            taken += y
+            budget -= y
+            room[k] -= y
+            if y < x - EPS:
+                break
+        est[a] = taken
+    other = 1 - phase
+    pick = other if est[other] > est[phase] + EPS else phase
+    if not can_send(app[pick], links, test) and can_send(app[1 - pick], links, test):
+        pick = 1 - pick
+    return pick, est
+
+
 def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None, lost_mode="both",
              grid_phase=0, shadow=None, hold=False, oracle=False):
     """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
@@ -441,6 +478,7 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
     the rule's pick differs from the oracle's; out["dis_shadow_oracle"] counts decision points where the
     shadow rule disagrees with the rule and agrees with the oracle. policy "oracle" (g-star of SLOT_PLAN.md)
     acts on the oracle's pick. Both used by 20261225/timing/SLOT_PLAN.md; False is the earlier behaviour.
+    policy "gd" / "gd0" act on `count_pick` with or without the signal plan (20261226/lookahead/PLAN.md).
 
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
@@ -500,7 +538,10 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
             orc = None
             if oracle or policy == "oracle":
                 orc, _ = oracle_pick(app, links, phase, t, param, ready_at, lost_for, rooms, test)
-            new = orc if policy == "oracle" else choose(policy, app, links, phase, test)
+            if policy in ("gd", "gd0"):
+                new, _ = count_pick(app, links, phase, t, param, ready_at, lost_for, test, plan=policy == "gd")
+            else:
+                new = orc if policy == "oracle" else choose(policy, app, links, phase, test)
             if shadow is not None:
                 out["decisions"] += 1
                 sh = choose(shadow, app, links, phase, test)
