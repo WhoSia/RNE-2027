@@ -11,6 +11,7 @@ Continues [2026-12-25](../20261225/README.md) (CTM junction in `../20261224/ctm`
 
 - [Precision plan](precise/PLAN.md): is the phase-10 one_block excess of the exact oracle at (C 60, Δ 20, phase 10, ℓ 0) real and how large? 200 fresh seeds (1800–1999), rules g0/g1/g★/gd on the 8 cells (6,400 runs); power at 40 and 60 seeds and compatibility with the 60-seed grid-phase and 40-seed gcd-phase samples.
 - [Gd-cycle plan](gdcycle/PLAN.md): does the count look-ahead gd keep its gain and alignment at cycles C 50 and 75 s? Dividing grid (C 50 Δ 25, L 2; C 75 Δ 25, L 3) and low-gcd control (C 50 Δ 15; C 75 Δ 20) on 2 s lattices, 44 phase points, rules g0/gd, seeds 2000–2029 (21,120 runs).
+- [Gd-30 plan](gd30/PLAN.md): why is gd phase-bound at Δ 30 s? Residue-level probe of `count_pick` at C 60 for Δ 30 (15 phases) and Δ 25 (13 phases), 8 cells, seeds 1720–1759 (8,960 runs), joined to the gcdphase sweep means.
 
 Summary of what the runs so far allow us to say: [SUMMARY.md](../20261225/SUMMARY.md) (updated 2026-12-26).
 
