@@ -1,6 +1,6 @@
 # Is the decision interval's effect the alignment of the decision grid with the short link's signal? — plan fixed before running (2026-12-26)
 
-Status: PROPOSED. Not run, no code written for it yet. Follows `../../20261225/timing/SLOT_RESULTS.md` (10e4bfa) and `../lookahead/RESULTS.md` (4206fe9). Synthetic, uncalibrated. Derivation and plan by Claude.
+Status: PROPOSED, not yet run and with no code written for it, following `../../20261225/timing/SLOT_RESULTS.md` (10e4bfa) and `../lookahead/RESULTS.md` (4206fe9); synthetic and uncalibrated, with derivation and plan by Claude.
 
 ## Where this comes from
 The decision-interval test (`SLOT_PLAN.md`) left two things open. The penalty g1 gained delay in 6 and 8 of 8 cells at 20 s decisions, then lost in 2, 2 of 8 at 25 s and in 8, 6 of 8 at 30 s (`SLOT_RESULTS.md`, ℓ 0, 4). J3 failed: the gain is not monotone in Δ and g0's gap to the one-slot oracle fell at 18–20 s. The same result noted an untested candidate: the 20 s peak equals the short link's 20 s green, and with decision phase 0 the decisions fall on the link's signal changes. `SUMMARY.md` still lists the decision interval as the strongest single factor (S8) and the 25–30 s loss as an unexplained reversal (N9).
@@ -75,4 +75,4 @@ Claude's expectation, written now: L0, L1, L2, L3, L5 and L6 hold; L4 is uncerta
 - L6 compares signs of means, not the effect sizes.
 - One toy junction; Bernoulli demand; empty start; 1800 s; `fifo` only. Code and analysis by Claude, not independently reproduced. Nothing here is about real roads.
 
-No parameter is changed after seeing results. Anything else is labelled exploratory.
+No parameter is changed after seeing results, and anything else is labelled exploratory.
