@@ -103,8 +103,9 @@ class GcdPhase(unittest.TestCase):
         o0, _log0 = an.run_rule("g0", 1720, ("one_block", 700, 0.75), 0)
         self.assertEqual(o0["a_h1"], o0["a_h2"])
         _o2, log2 = an.run_rule("gd", 1720, ("one_block", 700, 0.75), 10)
-        rows, dec = an.condition((10, "one_block", 700, 0.75), seeds=[1720])
+        rows, dec, cons = an.condition((10, "one_block", 700, 0.75), seeds=[1720])
         self.assertEqual(len(rows), 4)
+        self.assertEqual(len(cons), 3)
         self.assertEqual(dec["n_dec"], len(log2))
         self.assertEqual(sum(dec[f"dis_r{r}"] for r in an.RESIDUES), dec["n_dis"])
 

@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "20261225" / "timing"))
 import timing as tm  # noqa: E402
 
-ctm, heavy, ab = tm.ctm, tm.heavy, tm.ab
+ctm, heavy, base, ab = tm.ctm, tm.heavy, tm.base, tm.ab
 SEEDS = range(1720, 1760)
 SLOT, GREEN, RED, LOST, CYCLE = 20, 20, 40, 0, 60
 PHASES = (10, 0)
@@ -114,19 +114,27 @@ def add_disagreement(acc: dict, a: tuple, b: tuple) -> None:
         acc["ba_ge4"] += 1
 
 
+def contrast_row(per: dict, rule: str, head: dict) -> dict:
+    """One paired contrast of delay(rule) minus delay(g0) over seeds, with its 95 % bootstrap interval."""
+    d = [a["delay"] - b["delay"] for a, b in zip(per[rule], per["g0"])]
+    lo, hi = base.boot_ci(d, resamples=2000)
+    return {**head, "rule": rule, "d_delay": round(tm.mean(d), 3), "d_delay_lo": round(lo, 3),
+            "d_delay_hi": round(hi, 3)}
+
+
 def condition(cond: tuple, seeds=SEEDS) -> tuple:
     """Run one anatomy condition (phase, scenario, vph, p) over `seeds` and write-ready rows.
 
     Pre: cond is a (phase, scenario, vph, p) tuple with phase in PHASES; seeds an iterable of ints.
-    Post: returns (anatomy_rows, decision_rows): one anatomy row per rule (mean of the counters over seeds,
-    A_h1, A_h2, B_h1, B_h2 and the second-half share h2) and one decision row (counts and sums of the
-    g-star/gd decision disagreement over seeds).
+    Post: returns (anatomy_rows, decision_rows, contrast_rows): one anatomy row per rule (mean of the counters
+    over seeds, A_h1, A_h2, B_h1, B_h2 and the second-half share h2), one decision row (counts and sums of the
+    g-star/gd decision disagreement over seeds) and one paired d_delay contrast row per rule against g0.
     """
     phase, scenario, vph, p = cond
     assert phase in PHASES, cond
-    cell = (scenario, vph, p)
     head = {"phase_s": phase, "scenario": scenario, "vph": vph, "p": p, "cycle_s": CYCLE, "green_s": GREEN,
             "red_s": RED, "slot_s": SLOT, "lost_s": LOST, "short_cells": tm.SHORT, "lane": "fifo"}
+    cell = (scenario, vph, p)
     per = {rule: [] for rule in RULES}
     logs = {rule: {} for rule in RULES}
     acc = empty_counts()
@@ -144,7 +152,8 @@ def condition(cond: tuple, seeds=SEEDS) -> tuple:
         r["h2_share"] = round(r["a_h2"] / total, 4) if total > 0 else ""
         rows.append(r)
     dec = {**head, **acc}
-    return rows, dec
+    cons = [contrast_row(per, rule, head) for rule in RULES[1:]]
+    return rows, dec, cons
 
 
 def conditions() -> list:
@@ -157,8 +166,9 @@ def run(processes: int = 4) -> None:
     with Pool(processes) as pool:
         out = pool.map(condition, conditions(), chunksize=1)
     assert len(out) == len(conditions())
-    ab.write(HERE / "anatomy.csv", [r for rs, _ in out for r in rs])
-    ab.write(HERE / "anatomy_decisions.csv", [d for _, d in out])
+    ab.write(HERE / "anatomy.csv", [r for rs, _, _ in out for r in rs])
+    ab.write(HERE / "anatomy_decisions.csv", [d for _, d, _ in out])
+    ab.write(HERE / "anatomy_contrasts.csv", [c for _, _, cs in out for c in cs])
 
 
 if __name__ == "__main__":
