@@ -4,7 +4,8 @@ from math import gcd
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PRE = (50, 52, 54, 56, 58)
+PRE = tuple(range(50, 60))
+PRE30 = tuple(range(50, 60, 2))
 EARLY = (20, 22, 24, 26, 28)
 TEXT_KEYS = ("scenario", "rule", "lane")
 
@@ -123,7 +124,7 @@ def m1_coset(rows: list) -> bool:
 
 def m2_pre_green(rows: list) -> bool:
     """M2: at Delta 30 the pre-green residues favour A and the early-red residues favour B."""
-    pre = res_means(res_sum(rows, 30, PRE))
+    pre = res_means(res_sum(rows, 30, PRE30))
     early = res_means(res_sum(rows, 30, EARLY))
     ok = pre["pick_a"] >= 0.6 and pre["margin"] >= 2.0 and early["pick_a"] <= 0.3 and early["margin"] <= -2.0
     print("M2 Delta 30 pre-green (r 50-58): pickA %.3f margin %+.2f | early-red (r 20-28): pickA %.3f margin %+.2f"
@@ -178,6 +179,39 @@ def m5_share(rows: list, ref: list) -> bool:
     return ok
 
 
+def exploratory(rows: list, ref: list) -> dict:
+    """Exploratory (not judged by PLAN.md): which probe feature orders the Delta 30 phase means.
+
+    Post: returns the Spearman correlations of the phase pooled d_delay with the estimate margin at the
+    first residue r = p, at r = p + 30 and with their difference; prints the pre-green pick-A shares.
+    """
+    phs = sorted({r["phase_s"] for r in rows if r["slot_s"] == 30})
+    dl = [sweep_point(ref, 30, ph)[0] for ph in phs]
+
+    def side(ph: int, off: int) -> tuple:
+        rs = [r for r in rows if r["slot_s"] == 30 and r["phase_s"] == ph and r["r"] == (ph + off) % 60]
+        n = sum(r["n"] for r in rs)
+        return sum(r["pick_a"] for r in rs) / n, sum(r["est_a"] - r["est_b"] for r in rs) / n, \
+            sum(r["socc"] for r in rs) / n
+
+    m1 = [side(ph, 0)[1] for ph in phs]
+    m2 = [side(ph, 30)[1] for ph in phs]
+    out = {"margin_r1": spearman(dl, m1), "margin_r2": spearman(dl, m2),
+           "margin_diff": spearman(dl, [b - a for a, b in zip(m1, m2)]),
+           "margin_sum": spearman(dl, [a + b for a, b in zip(m1, m2)]),
+           "margin_r1_r2": spearman(m1, m2)}
+    print("EXPLORATORY Delta 30: Spearman(d_delay, margin at r=p) %+.3f, (r=p+30) %+.3f, diff %+.3f, sum %+.3f; "
+          "Spearman(margin r=p, margin r=p+30) %+.3f"
+          % (out["margin_r1"], out["margin_r2"], out["margin_diff"], out["margin_sum"], out["margin_r1_r2"]))
+    print("EXPLORATORY Delta 30 pre-green residues: r, pickA, margin, S occupancy")
+    for r in PRE30:
+        sel = [x for x in rows if x["slot_s"] == 30 and x["r"] == r]
+        m = res_means({k: sum(x[k] for x in sel) for k in ("n", "pick_a", "est_a", "est_b", "socc", "green",
+                                                           "a_q", "b_q")})
+        print("   r %d: pickA %.3f margin %+.2f S occ %.2f" % (r, m["pick_a"], m["margin"], m["socc"]))
+    return out
+
+
 def tables(rows: list, ref: list) -> None:
     """Print the Delta 30 residue table, the phase coset table, the Delta 25 table and the join check."""
     print("=== Delta 30 residue table (pooled 8 cells x 40 seeds) ===")
@@ -215,6 +249,7 @@ def main() -> dict:
     tables(rows, ref)
     v = {"M1": m1_coset(rows), "M2": m2_pre_green(rows), "M3": m3_align(rows, ref),
          "M4": m4_control(rows, ref), "M5": m5_share(rows, ref)}
+    exploratory(rows, ref)
     print("\nverdicts:", v)
     return v
 
