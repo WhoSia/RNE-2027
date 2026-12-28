@@ -25,11 +25,11 @@ def n1_coset(rows: list, phase_rows: list, ref_runs: list) -> bool:
     ok = len(phase_rows) == 80
     seen_all = set()
     for ph in PHASES:
-        seen = sorted({r["r"] for r in rows if r["slot_s"] == SLOT and r["phase_s"] == ph})
-        ns = [r["n"] for r in rows if r["slot_s"] == SLOT and r["phase_s"] == ph]
-        ok = ok and seen == sm.coset(SLOT, ph) and len(ns) == 3 and all(n > 0 for n in ns)
+        sel = [r for r in rows if r["slot_s"] == SLOT and r["phase_s"] == ph]
+        seen = sorted({r["r"] for r in sel})
+        ok = ok and seen == sm.coset(SLOT, ph) and len(sel) == 24 and all(r["n"] > 0 for r in sel)
         seen_all.update(seen)
-    ok = ok and seen_all == set(range(0, 60, 2))
+    ok = ok and sorted(int(x) for x in seen_all) == list(range(0, 60, 2))
     worst = sm.verify_join(phase_rows, ref_runs)
     print("N1 coset: %d phases, %d even residues covered, all n > 0: %s | join max |probe - sweep| %.4f (<= 0.01)"
           % (len(PHASES), len(seen_all), ok, worst))
