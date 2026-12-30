@@ -3,6 +3,7 @@
 //! Built as a `cdylib` and loaded from Python through `research/t2/rne_kernels.py`
 //! (ctypes); `RNE_KERNELS=0` keeps the pure-Python paths.  No external crates.
 
+mod mt;
 mod round;
 
 /// CTM controller `round(x, 9)` parity helper.
