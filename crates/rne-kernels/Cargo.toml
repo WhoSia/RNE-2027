@@ -1,0 +1,16 @@
+[package]
+name = "rne-kernels"
+version = "0.1.0"
+edition = "2021"
+description = "std-only Rust hot-path kernels for the RNE-2027 T2 cellular and CTM simulators (cdylib consumed via ctypes)."
+license = "MIT"
+publish = false
+
+[lib]
+name = "rne_kernels"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
