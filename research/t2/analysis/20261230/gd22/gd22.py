@@ -41,6 +41,9 @@ def make_variant(real, mode: str, log=None):
         if log is not None:
             log.append((t, pick, pre, int(win), out))
         return out, est
+    if log is None and real is getattr(ctm, "_ORIGINAL_COUNT_PICK", None):
+        # lets ctm.simulate run the same variant inside the Rust kernel (research/t2/rne_kernels.py)
+        variant.rne_kernel_variant = 1 if mode == "N" else 2
     return variant
 
 
