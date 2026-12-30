@@ -2,12 +2,21 @@
 //!
 //! Built as a `cdylib` and loaded from Python through `research/t2/rne_kernels.py`
 //! (ctypes); `RNE_KERNELS=0` keeps the pure-Python paths.  No external crates.
+//!
+//! Exports:
+//! * `rne_ctm_simulate` / `rne_ctm_free_flow_profile` — the shared-lane CTM junction
+//!   (`research/t2/analysis/20261224/ctm/ctm.py`).
+//! * `rne_dual_lane_run` — the dual-lane cellular engine (`research/t2/dual_lane_v11.py`).
+//! * `rne_round9` — parity helper exposing the kernel's `round(x, 9)`.
 
 mod ctm;
+mod dual;
 mod mt;
 mod round;
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
+
+pub use dual::{DualOut, DualParams};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -168,4 +177,95 @@ pub unsafe extern "C" fn rne_ctm_free_flow_profile(
 #[no_mangle]
 pub extern "C" fn rne_round9(x: f64) -> f64 {
     round::round9(x)
+}
+
+/// Writes the ABI sizes of the ctypes structs: [CJunction, CSimParams, DualParams, DualOut].
+///
+/// # Safety
+/// `out` must hold four i32 values.
+#[no_mangle]
+pub unsafe extern "C" fn rne_struct_sizes(out: *mut i32) -> i32 {
+    if out.is_null() {
+        return 1;
+    }
+    let v = [
+        std::mem::size_of::<CJunction>() as i32,
+        std::mem::size_of::<CSimParams>() as i32,
+        std::mem::size_of::<DualParams>() as i32,
+        std::mem::size_of::<DualOut>() as i32,
+    ];
+    std::ptr::copy_nonoverlapping(v.as_ptr(), out, 4);
+    0
+}
+
+/// Dual-lane cellular engine run.  `windows` / `closures` point to `n_* * 2` interleaved
+/// i32 `(a, b)` pairs.  `cycles` receives `n_cycles * 10` i64 columns
+/// (end_s, exit_S, exit_L, A, B, pocket, outside, receiver, network_out_S, network_out_L)
+/// and must hold `cycles_cap * 10` i64s.  Returns 0 on success, non-zero to fall back.
+///
+/// # Safety
+/// All pointers must be valid for the lengths described by the parameters.
+#[no_mangle]
+pub unsafe extern "C" fn rne_dual_lane_run(
+    p: *const DualParams,
+    ev_t: *const i32,
+    ev_route: *const u8,
+    n_events: i32,
+    windows: *const i32,
+    n_windows: i32,
+    closures: *const i32,
+    n_closures: i32,
+    out: *mut DualOut,
+    cycles: *mut i64,
+    cycles_cap: i32,
+) -> i32 {
+    if p.is_null() || out.is_null() || n_events < 0 || n_windows < 0 || n_closures < 0 || cycles_cap < 0 {
+        return 1;
+    }
+    let pr = &*p;
+    let ne = n_events as usize;
+    if ne > 0 && (ev_t.is_null() || ev_route.is_null()) {
+        return 1;
+    }
+    let ts: &[i32] = if ne == 0 { &[] } else { std::slice::from_raw_parts(ev_t, ne) };
+    let routes: &[u8] = if ne == 0 { &[] } else { std::slice::from_raw_parts(ev_route, ne) };
+    let nw = n_windows as usize;
+    let nc = n_closures as usize;
+    if nw > 0 && windows.is_null() {
+        return 1;
+    }
+    if nc > 0 && closures.is_null() {
+        return 1;
+    }
+    let mut wv: Vec<(i32, i32)> = Vec::with_capacity(nw);
+    if nw > 0 {
+        let raw = std::slice::from_raw_parts(windows, nw * 2);
+        for i in 0..nw {
+            wv.push((raw[2 * i], raw[2 * i + 1]));
+        }
+    }
+    let mut cv: Vec<(i32, i32)> = Vec::with_capacity(nc);
+    if nc > 0 {
+        let raw = std::slice::from_raw_parts(closures, nc * 2);
+        for i in 0..nc {
+            cv.push((raw[2 * i], raw[2 * i + 1]));
+        }
+    }
+    let cap = cycles_cap as usize;
+    if cap > 0 && cycles.is_null() {
+        return 1;
+    }
+    let cyc: &mut [i64] = if cap == 0 { &mut [] } else { std::slice::from_raw_parts_mut(cycles, cap * 10) };
+    let mut o = DualOut::default();
+    let res = catch_unwind(AssertUnwindSafe(|| {
+        dual::run(pr, ts, routes, &wv, &cv, &mut o, cyc, cap)
+    }));
+    match res {
+        Ok(0) => {
+            std::ptr::write(out, o);
+            0
+        }
+        Ok(code) => code,
+        Err(_) => 3,
+    }
 }
