@@ -22,3 +22,6 @@ Shared by every AI working here (GPT and Claude). Chat memory does not carry ove
 - Pin at start (immutable across compactions): write 3–5 lines once — `GOAL` (exact user outcome), `KEEP/BAN` (hard constraints & exact IDs/terms), `VERIFY` (done criteria) — never paraphrase from summary memory; re-read the pinned block after any compaction/long gap.
 - Log short, pointer-first: ≤1 line per step (`fact + ID/path/commit/hash + delta`); no prose recaps, pasted outputs, or stacked history (details live in Git/Drive/receipt).
 - Read lean, preserve essence: load JSON/TOC/targeted diffs before full files; never trim hard constraints, exact numbers, or user prohibitions to save tokens.
+
+## Hot-path kernels
+- `crates/rne-kernels/` — std-only Rust cdylib kernels for the CTM junction (`ctm.simulate`, `ctm.free_flow_profile` in `research/t2/analysis/20261224/ctm/ctm.py`) and the dual-lane engine (`research/t2/dual_lane_v11.py`); loaded by `research/t2/rne_kernels.py` (`RNE_KERNELS=0` = pure-Python fallback), parity tests in `research/t2/test_rne_kernels.py`. Build with `cargo build --release --offline` in the crate; `target/` stays untracked.
