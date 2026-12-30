@@ -13,6 +13,41 @@ import random
 from spatial_v10 import Config,validate,phase,arrivals
 from receiving_cells_v15 import ReceivingCells,LinkConfig
 from split_receiver_v1 import SplitReceivingCells
+import rne_kernels  # std-only Rust hot-path kernel bridge (research/t2/rne_kernels.py)
+
+def _kernel_result(c,n,k,generated,r):
+    """Result dict of run() rebuilt from the Rust kernel's output fields (identical values)."""
+    return {"status":"SYNTHETIC_UNCALIBRATED",
+        "config":{"base":asdict(c.base),"through_B_share":c.through_B_share,
+                  "allow_lane_changes":c.allow_lane_changes,"change_zone_m":c.change_zone_m,
+                  "downstream_conflict_gap_s":c.downstream_conflict_gap_s,
+                  "receiver_slots":c.receiver_slots,"receiver_headway_s":c.receiver_headway_s,
+                  "receiver_mode":c.receiver_mode,"downstream_cycle_s":c.downstream_cycle_s,
+                  "downstream_green_s":c.downstream_green_s,"downstream_offset_s":c.downstream_offset_s,
+                  "receiver_closures":c.receiver_closures,"lane_change_windows":c.lane_change_windows,
+                  "lane_change_target_gap_cells":c.lane_change_target_gap_cells,
+                  "lane_change_gap_confirmation_s":c.lane_change_gap_confirmation_s,
+                  **({"receiver_split":True,"receiver_split_left_free":c.receiver_split_left_free} if c.receiver_split else {})},
+        "generated":generated,"admitted":r["admitted"],
+        "exit_S":r["exit_S"],"exit_L":r["exit_L"],
+        "remaining":r["outside"]+r["A"]+r["B"]+r["pocket"]+r["receiver_final"],
+        "network_out_S":r["network_out_S"],"network_out_L":r["network_out_L"],
+        "receiver_final":r["receiver_final"],"max_receiver":r["max_receiver"],
+        "receiver_full_denied_s":r["receiver_full_denied_s"],
+        "receiver_denied_attempts":r["receiver_full_denied_s"],
+        "receiver_denied_seconds":r["receiver_denied_seconds"],
+        "outside_vehicle_seconds":r["outside_vehicle_seconds"],
+        "upstream_vehicle_seconds":r["upstream_vehicle_seconds"],
+        "receiver_vehicle_seconds":r["receiver_vehicle_seconds"],
+        "outside":r["outside"],"pocket_slots":k,"through_slots_per_lane":n,
+        "pocket_block_seconds":r["pocket_block_seconds"],
+        "changes_A_to_B":r["changes_A_to_B"],
+        "lane_change_target_gap_denials":r["lane_change_target_gap_denials"],
+        "lane_change_gap_confirmation_wait_s":r["lane_change_gap_confirmation_wait_s"],
+        "common_exit_denied_s":r["common_exit_denied_s"],
+        "mean_time_S_s":r["time_S_s"]/r["exit_S"] if r["exit_S"] else None,
+        "mean_time_L_s":r["time_L_s"]/r["exit_L"] if r["exit_L"] else None,
+        "cycles":r["cycles"]}
 
 @dataclass(frozen=True)
 class DualConfig:
@@ -80,6 +115,9 @@ def run(c:DualConfig=DualConfig(),events=None,*,trace=False,checkpoint_at=None,r
     if any(phase_overrides[i][1]>phase_overrides[i+1][0]
            for i in range(len(phase_overrides)-1)):
         raise ValueError('overlapping phase overrides')
+    _kres=rne_kernels.dual_lane_run(c,events,trace=trace,checkpoint_at=checkpoint_at,resume_from=resume_from,phase_overrides=phase_overrides)
+    if _kres is not None:
+        return _kernel_result(c,n,k,len(events),_kres)
     rng=random.Random(c.base.seed+193)
     outside={"A":deque(),"B":deque()}
     A={};B={};pocket={};index=0
