@@ -27,6 +27,14 @@ from bisect import bisect_right
 from collections import deque
 from dataclasses import dataclass
 from itertools import product
+try:
+    import rne_kernels  # std-only Rust hot-path kernel bridge (research/t2/rne_kernels.py)
+except ImportError:  # imported straight from an experiment directory
+    import os as _os, sys as _sys
+    _t2 = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", "..", ".."))
+    if _t2 not in _sys.path:
+        _sys.path.insert(0, _t2)
+    import rne_kernels
 
 Q, N, EPS = 0.5, 1.0, 1e-9
 S, T, B = 0, 1, 2  # destination link indices (= commodities)
@@ -368,6 +376,9 @@ def scenario(name, short, approach_cells=CU, pocket=0, shared_stopline=False):
 
 def free_flow_profile(j, k, horizon=200):
     """Vehicle-seconds profile of one vehicle bound for k in an empty junction with every signal green."""
+    prof = rne_kernels.ctm_free_flow_profile(j, k, horizon)
+    if prof is not None:
+        return prof
     links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
     a = SharedApproach(j.approach_cells, j.pocket, j.shared_stopline) if k != B else SimpleApproach(j.approach_cells)
     a.arrive(k) if k != B else a.arrive()
@@ -454,6 +465,9 @@ def count_pick(app, links, phase, t, slot, ready_at, lost_for, test="entry", pla
     return pick, est
 
 
+_ORIGINAL_COUNT_PICK = count_pick
+
+
 def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=1800, trace=None, lost_mode="both",
              grid_phase=0, shadow=None, hold=False, oracle=False):
     """policy in RULES with param = slot seconds, or 'fixed' with param = (green_A, green_B).
@@ -482,6 +496,13 @@ def simulate(policy, param, j, arrivals, dests, lost=0, test="entry", horizon=18
 
     arrivals[t] = (bool A, bool B); dests[i] = destination link (S or T) of the i-th A arrival.
     """
+    _variant = 0 if count_pick is _ORIGINAL_COUNT_PICK else getattr(count_pick, "rne_kernel_variant", -1)
+    _kout = rne_kernels.ctm_simulate(j, policy, param, arrivals, dests, lost=lost, test=test,
+                                     horizon=horizon, trace=trace, lost_mode=lost_mode,
+                                     grid_phase=grid_phase, shadow=shadow, hold=hold,
+                                     oracle=oracle, variant=_variant)
+    if _kout is not None:
+        return _kout
     links = {S: Link(j.s_link), T: Link(j.t_link), B: Link(j.b_link)}
     app = [SharedApproach(j.approach_cells, j.pocket, j.shared_stopline), SimpleApproach(j.approach_cells)]
     out = dict.fromkeys(("wait", "upstream", "blocked_s", "behind_s", "lost_green", "green_s", "switches",
