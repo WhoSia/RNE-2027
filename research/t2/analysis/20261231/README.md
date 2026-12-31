@@ -1,0 +1,5 @@
+# 2026-12-31
+
+Continues [2026-12-30](../20261230/README.md) (gd-23, closed-link CTM supply). Synthetic, uncalibrated; nothing here is about real roads. Current decision pointer unchanged. Runs today took the pure-Python path: this environment had no C linker, so `crates/rne-kernels` could not be built and `RNE_KERNELS` stayed off.
+
+- [Gd-24 plan](gd24/PLAN.md) / [results](gd24/RESULTS.md): does travel time in the count look-ahead fix its Δ 10 failure? Counting each link's exit green only from `t + cells(k)` (gdT) did not: gdT − g0 = +13,664 (ℓ 0) and +48,604 (ℓ 4) at Δ 10, against gd − g0 = +12,691 and +48,604. T1, T2, T5 held; T3, T4 failed. It did help where the count already worked (gdT − gd = −3,045 / −1,799 at Δ 20). Dropping the skip too (gdNT) shrank the Δ 10 loss to +7,388 / +34,045 without turning it into a gain, so the Δ 10 failure is neither the skip nor travel time. Exploratory ([probe](gd24/probe.py)): at Δ 10, 82–85 % of decisions have both estimates pinned at the usable-slot budget, so the room term the shift corrects rarely decides the pick; the shift changed a pick in 9 of 32 sampled cells at Δ 10 ℓ 0 and 0 of 32 at Δ 10 ℓ 4.
