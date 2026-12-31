@@ -1,8 +1,10 @@
 """Travel time in the count look-ahead at Delta 10/15/20, seeds 3400-3439 (PLAN.md; plan committed before
 this code and the run, df3dc7c5).
 
-    python gd24.py [processes]     (writes runs.csv, contrasts.csv and diffs.csv here)
+    python gd24.py [processes] [lo] [hi]     (appends runs.csv, contrasts.csv and diffs.csv here;
+                                              conditions lo..hi-1 only, all of them by default)
 """
+import csv
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -127,22 +129,37 @@ def condition(cond, seeds=SEEDS):
     return runs, cons, diffs
 
 
-def run(processes=4):
+def append(name: str, rows: list) -> None:
+    """Append rows to a CSV file here, writing the header when the file does not exist yet."""
+    if not rows:
+        return
+    path = HERE / name
+    new = not path.exists()
+    with open(path, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        if new:
+            w.writeheader()
+        w.writerows(rows)
+
+
+def run(processes=4, lo=0, hi=None):
     conds = conditions()
+    part = conds[lo:hi]
     with Pool(processes) as pool:
-        out = pool.map(condition, conds, chunksize=1)
-    ab.write(HERE / "runs.csv", [r for rs, _, _ in out for r in rs])
-    ab.write(HERE / "contrasts.csv", [c for _, cs, _ in out for c in cs])
+        out = pool.map(condition, part, chunksize=1)
+    append("runs.csv", [r for rs, _, _ in out for r in rs])
+    append("contrasts.csv", [c for _, cs, _ in out for c in cs])
     rows = []
-    for cond, (_, _, diffs) in zip(conds, out):
+    for cond, (_, _, diffs) in zip(part, out):
         for (a, b, k), d in diffs.items():
             if k != "delay":
                 continue
             for seed, v in zip(SEEDS, d):
                 rows.append({"slot_s": cond[0], "lost_s": cond[1], "phase_s": cond[2], "scenario": cond[3],
                              "vph": cond[4], "p": cond[5], "pair": f"{a}-{b}", "seed": seed, "d": round(v, 4)})
-    ab.write(HERE / "diffs.csv", rows)
+    append("diffs.csv", rows)
 
 
 if __name__ == "__main__":
-    run(int(sys.argv[1]) if len(sys.argv) > 1 else 4)
+    args = [int(a) for a in sys.argv[1:]]
+    run(*((args + [4, 0, None])[:3]))
