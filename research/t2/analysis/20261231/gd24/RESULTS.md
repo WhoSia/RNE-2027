@@ -1,6 +1,6 @@
 # Gd-24 results — does travel time in the count look-ahead fix its short-decision failure? (2026-12-31)
 
-Plan: `PLAN.md`, committed before code and run (df3dc7c5); code and tests `gd24.py`, `test_gd24.py` (5ad51b24, 7 tests pass; gd-22's 6 and gd-23's 4 stay green); summary `summarize.py`; post-run diagnostic `probe.py`. Run: 18 (Δ, ℓ, phase) points × 8 cells × 40 fresh seeds 3400–3439 × 4 rules = 23,040 runs, about 12 minutes on 4 processes in six chunks. This environment had no C linker, so `crates/rne-kernels` could not be built and every run took the pure-Python path (`RNE_KERNELS=0` behaviour); the kernel parity work of `f126ffa` is untouched. Synthetic, uncalibrated; code, run and reading by Claude, not independently reproduced.
+Plan: `PLAN.md`, committed before code and run (df3dc7c5); code and tests `gd24.py`, `test_gd24.py` (5ad51b24, 7 tests pass; gd-22's 6 and gd-23's 4 stay green; the runner's chunked CSV writer, d9d6ca1f, was added before the run and changes only how rows are written, not the rule or the simulation); summary `summarize.py`; post-run diagnostic `probe.py`. Run: 18 (Δ, ℓ, phase) points × 8 cells × 40 fresh seeds 3400–3439 × 4 rules = 23,040 runs, about 12 minutes on 4 processes in six chunks. This environment had no C linker, so `crates/rne-kernels` could not be built and every run took the pure-Python path (`RNE_KERNELS=0` behaviour); the kernel parity work of `f126ffa` is untouched. Synthetic, uncalibrated; code, run and reading by Claude, not independently reproduced.
 
 ## Verdicts
 
