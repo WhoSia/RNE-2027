@@ -5,7 +5,7 @@ Five verified articles originally in Research OS 00_INTAKE were renamed to short
 
 ## Native detailed reading record
 https://docs.google.com/document/d/1zaUc5dScw47gwm49UjxGF94dbtxWFa9h7igd6fvlzXU/edit
-Folder: 20261102 김우준의 사유 https://drive.google.com/drive/folders/1fOdKyyYSme3T9RGEJb4SQJ2N3P3xmHCe
+Folder: 20261102 연구자의 사유 https://drive.google.com/drive/folders/1fOdKyyYSme3T9RGEJb4SQJ2N3P3xmHCe
 
 ## Source-derived findings
 - Varaiya (2013), DOI 10.1016/j.trc.2013.08.014: max-pressure guarantees stability under specified store-and-forward point queue assumptions and admissible demand; explicitly acknowledges infinite link storage restriction and finite-link blocking / de-facto red.
