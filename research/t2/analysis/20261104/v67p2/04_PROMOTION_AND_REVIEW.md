@@ -10,4 +10,4 @@ Canonical contract for P3:
 5) Matched input + all-drained or correctly censored output, field calibration and independent SUMO/holdout before exhibition realism claims.
 6) Preserve P1a/P1b source as immutable and keep paper identifiability/regret separate from simulator artifacts.
 
-No GitHub Actions bot credited. Research date 20261104; shared Research OS folder 02_RESEARCH_LOG/20261104 김우준의 사유. Original full-source ZIP in Drive ID 1rlCh-uiNu35VCCcZsqcxbccyZpY9cntN.
+No GitHub Actions bot credited. Research date 20261104; shared Research OS folder 02_RESEARCH_LOG/20261104 연구자의 사유. Original full-source ZIP in Drive ID 1rlCh-uiNu35VCCcZsqcxbccyZpY9cntN.
