@@ -45,7 +45,7 @@ Durable Drive sealed analysis ZIP:
 https://drive.google.com/file/d/1i4lgDLzr0tddD_oIPEKxAIGBgCpYEl0U/view
 SHA-256: `bc3f480d3f38aed71bf2f4b204fa0068cadf38acac1dad50f8a620440e048195`.
 
-Research reasoning stays as a Google Doc in 20261109 김우준의 사유:
+Research reasoning stays as a Google Doc in 20261109 연구자의 사유:
 https://docs.google.com/document/d/1ng25IRQWeOqyULZJHO7zJSKG86W--Wwv31un7bIkuCk/edit
 
 No original third-party data or full data ZIP added to GitHub; no GitHub Actions invoked.
