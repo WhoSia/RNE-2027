@@ -1,6 +1,6 @@
 # R&E 2027 / T2 — D37–D40: real signal-encounter evidence and independence gate
 
-Research date: 2026-11-06. Canonical location: Shared Drive `20261106 김우준의 사유`.
+Research date: 2026-11-06. Canonical location: Shared Drive `20261106 연구자의 사유`.
 
 **Evidence honesty**: we have reviewed real external original CSVs through a linked GitHub app, but only derived episode-level statistics and Git object references are saved here. The full multi-road-user original dataset from a *single* intersection has **not** been acquired. SUMO **has not run**. T2 independent field validation and real policy ranking are **not complete**.
 
