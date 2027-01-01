@@ -2,8 +2,8 @@
 
 ## Custody correction
 The 2026-10-30 original folder and its historical notebook remain unchanged. Under shared-drive R&E 2027 parent '15HIj9OU7e63K2kuVnxGJY00nxGsmNODZ':
-- 20261031 김우준의 사유: folder 1AQdcfbVO1b_gbpgiwAhDxHJIOK_EMBCL; archived 02_REPRO_ARTIFACTS moved here by metadata-only update (original file IDs preserved).
-- 20261101 김우준의 사유: folder 1kzTPatMQJnO-3yv1qxnxdV_kk5J6574c; all five 2026-11-01 v2.3 ZIP/CSV files were moved here from 10/31 archive.
+- 20261031 연구자의 사유: folder 1AQdcfbVO1b_gbpgiwAhDxHJIOK_EMBCL; archived 02_REPRO_ARTIFACTS moved here by metadata-only update (original file IDs preserved).
+- 20261101 연구자의 사유: folder 1kzTPatMQJnO-3yv1qxnxdV_kk5J6574c; all five 2026-11-01 v2.3 ZIP/CSV files were moved here from 10/31 archive.
 - New native Google Docs notebook created: https://docs.google.com/document/d/1COT0T_EmTOe0XhARkoNsXrozIh1ngfsztDstX6f-5Fo/edit
 
 Do NOT claim prior 10/30 docs completed 11/01 recording. Date reflects study provenance, not date of retroactive upload.
