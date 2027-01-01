@@ -4,7 +4,7 @@
 
 ## 1. BFS → DFS provenance, not a dataset collection contest
 
-Historical chat archive was actually reopened from Drive: \`20261027.md\`, \`20261111.md\`, \`20261117.md\`, \`20261121 1.md\` in \`00_CHAT_ARCHIVE/김우준_CHAT_ARCHIVE\`. The research decision tree is:
+Historical chat archive was actually reopened from Drive: \`20261027.md\`, \`20261111.md\`, \`20261117.md\`, \`20261121 1.md\` in \`00_CHAT_ARCHIVE/연구자_CHAT_ARCHIVE\`. The research decision tree is:
 
 1. **Physical T2 traffic question:** short left-turn pocket, lane bypass, finite downstream receiver, arrival clocks, phase interactions, conservation and independently executable physics.
 2. **Empirical observability / RF-CURTAIN:** do real sensors identify *different causes* of blockage? Controlled physical measurement must precede any RF→policy claim.
