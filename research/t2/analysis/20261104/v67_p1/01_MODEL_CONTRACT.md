@@ -1,6 +1,6 @@
 # T2 v6.7-P1 — Model contract, 20261104
 
-Research OS: shared-drive 02_RESEARCH_LOG / 20261104 김우준의 사유. This is a **P1 experimental extension** of the v6.6 2D single-connector harness, not a replacement for the separate v6.7-P0 mesoscopic prototype already logged in today's Docs.
+Research OS: shared-drive 02_RESEARCH_LOG / 20261104 연구자의 사유. This is a **P1 experimental extension** of the v6.6 2D single-connector harness, not a replacement for the separate v6.7-P0 mesoscopic prototype already logged in today's Docs.
 
 New state: each vehicle has a car/truck class with class-specific length, width, minimum gap, acceleration cap, braking cap. Sensitivity parameters (NOT field-calibrated): car 4.5m×1.8m, min gap 2m; truck 10m×2.5m, min gap 3m, acceleration 0.65x and braking 0.75x reference car. A separate random number stream assigns vehicle type while preserving same arrival time/source/ID across fleet-share conditions.
 
