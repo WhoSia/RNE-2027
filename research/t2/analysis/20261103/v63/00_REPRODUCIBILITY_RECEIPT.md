@@ -1,6 +1,6 @@
 # T2 v6.3-P0 — 20261103 cross-lab research receipt
 
-Canonical collaboration surface: **Shared Drive / 02_RESEARCH_LOG / 20261103 김우준의 사유**, not a private root folder. Docs ledger ID: 1oxsUpQ6W_A71FqC_9D7_YKQCj7XHQejbLI6mfcMW-9U.
+Canonical collaboration surface: **Shared Drive / 02_RESEARCH_LOG / 20261103 연구자의 사유**, not a private root folder. Docs ledger ID: 1oxsUpQ6W_A71FqC_9D7_YKQCj7XHQejbLI6mfcMW-9U.
 
 ## Reproducible source and data
 [Full experiment ZIP, 29 files](https://drive.google.com/file/d/16bdDAcN0JnMDm-Hp4QNCDOSUQjMnatSC/view)
