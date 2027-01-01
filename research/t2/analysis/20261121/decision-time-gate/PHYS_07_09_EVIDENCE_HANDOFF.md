@@ -7,7 +7,7 @@ Date 2026-11-21 · T2 in R&E 2027 · `main`
 [PHYS-07 / PHYS-08 / PHYS-09 evidence ZIP](https://drive.google.com/file/d/13rCiN3LrVLPVrUMhUtBNpv8Ttl9Bo6Av/view?usp=drivesdk)
 
 Drive file ID `13rCiN3LrVLPVrUMhUtBNpv8Ttl9Bo6Av`; folder
-`20261121 김우준의 사유`, parent ID
+`20261121 연구자의 사유`, parent ID
 `198h73YvJlPeBC0l3U-rar1q9zLPmsI9j`. Authenticated Drive
 metadata readback confirmed MIME `application/zip`, **71,380 bytes**,
 and membership of the project shared Drive.
