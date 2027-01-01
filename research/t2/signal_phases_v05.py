@@ -23,14 +23,16 @@ class PhaseConfig:
     def __post_init__(self):
         if self.order not in ("leading", "lagging"):
             raise ValueError("order must be leading or lagging")
+        if any(type(v) is not int for v in (self.cycle, self.green_left, self.green_through, self.clearance)):
+            raise ValueError("phase times must be integer seconds")
         if self.cycle <= 0 or min(self.green_left, self.green_through, self.clearance) < 0:
             raise ValueError("negative or non-positive time")
         if self.green_left + self.green_through + 2*self.clearance > self.cycle:
             raise ValueError("phases exceed cycle")
 
 def phase_at(time_s: int, c: PhaseConfig) -> Phase:
-    if time_s < 0:
-        raise ValueError("negative time")
+    if type(time_s) is not int or time_s < 0:
+        raise ValueError("time must be a non-negative integer second")
     t = time_s % c.cycle
     first = (Phase.LEFT, c.green_left) if c.order == "leading" else (Phase.THROUGH, c.green_through)
     second = (Phase.THROUGH, c.green_through) if c.order == "leading" else (Phase.LEFT, c.green_left)
