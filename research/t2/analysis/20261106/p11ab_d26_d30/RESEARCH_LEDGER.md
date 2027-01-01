@@ -12,4 +12,4 @@
 
 The user requested all 10 missing factors completed in one response. A scientifically valid claim of full implementation would require continuous trajectories, validated lane changes, detailed geometric movement, real road priority, actual transit/field data, SUMO parity and strong evaluation. The delivered work spans all ten topics to varying degrees but **does not fulfill those external/physical gates**. Do not conflate code coverage with empirical completeness.
 
-For all code: WhoSia commits manual only; no GitHub-Actions bot. Store bytes and visualizations under `20261106 김우준의 사유`, and record semantic truth in native Google Docs.
+For all code: WhoSia commits manual only; no GitHub-Actions bot. Store bytes and visualizations under `20261106 연구자의 사유`, and record semantic truth in native Google Docs.
