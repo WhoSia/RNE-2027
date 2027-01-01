@@ -27,7 +27,7 @@ filename, size, drive ID and parent were read back:
 
 - [PHYS-10 / PHYS-11 exact-core evidence archive](https://drive.google.com/file/d/1mcnPyQRoSSji5bulvK0E4tXUFOXcgTTh/view?usp=drivesdk)
 - Drive file ID: `1mcnPyQRoSSji5bulvK0E4tXUFOXcgTTh`.
-- Parent folder: `20261121 김우준의 사유` ID
+- Parent folder: `20261121 연구자의 사유` ID
   `198h73YvJlPeBC0l3U-rar1q9zLPmsI9j`.
 - Uploaded Drive size: **100,947 bytes**;
   `application/zip`; ZIP had 25 entries and passed
