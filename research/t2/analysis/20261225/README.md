@@ -21,4 +21,4 @@ Summary of what these runs allow and do not allow us to say: [SUMMARY.md](SUMMAR
 - [Decision-interval plan](timing/SLOT_PLAN.md): why the decision interval decides the gain. Derivation: a committed A slot loses the green after the short link blocks, b = max(0, Δ − ℓ_sw − r/(pQ)); measured with a one-slot oracle that runs the slot forward with each pick. Δ 10–30 s × ℓ 0, 4; rules g0, g1, oracle-led g★; seeds 1300–1359, 23,040 runs. Run 2026-12-25: [results](timing/SLOT_RESULTS.md).
   - J0, J1, J2, J4 held; J3 failed. The penalty's wins fit the one-slot comparison (all 42 gains), but 16 of 45 losses do too, and the gain peaks at 20 s and turns to loss at 25–30 s. Exploratory: the oracle-led g★ beat skip-only in 114 of 128 combinations, at every interval tried, cutting blocked green and delay together.
 
-Research log: Drive folder "20261225 김우준의 사유".
+Research log: Drive folder "20261225 연구자의 사유".
