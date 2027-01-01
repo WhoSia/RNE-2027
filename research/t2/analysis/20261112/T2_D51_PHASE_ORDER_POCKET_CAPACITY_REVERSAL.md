@@ -43,4 +43,4 @@ Original German/English dissertation metadata validated and archived under Resea
 5. Evaluate field-realistic multi-criteria: delay distribution per movement, throughput, unserved, pedestrian wait, and storage/blocking events.
 6. Continue BFS search for empirical data in Korea and internationally; select location based on evidence, not familiarity.
 
-Research log: Google Docs / 20261112 김우준의 사유. No GitHub Actions or github-actions[bot]. Code ZIP on Drive is exact executable artifact; this GitHub file is research documentation.
+Research log: Google Docs / 20261112 연구자의 사유. No GitHub Actions or github-actions[bot]. Code ZIP on Drive is exact executable artifact; this GitHub file is research documentation.
