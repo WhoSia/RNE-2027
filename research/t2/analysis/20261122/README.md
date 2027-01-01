@@ -1,6 +1,6 @@
 # T2 Research — 2026-11-22
 
-**Ownership:** development, tests, research log and `main` integration by 김우준 (ChatGPT-assisted). Independent adversarial peer review by 김세호/Claude. Peer review findings do not automatically authorize or replace code changes.
+**Ownership:** development, tests, research log and `main` integration by 연구자 (ChatGPT-assisted). Independent adversarial peer review by 김세호/Claude. Peer review findings do not automatically authorize or replace code changes.
 
 ## P15 — coarse RF labels vs T2 policy-relevant state
 
