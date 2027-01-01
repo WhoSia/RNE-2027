@@ -5,7 +5,7 @@ Date: 2026-11-21 · Branch: `main` · Project: R&E 2027 / T2
 ## Shared Drive raw archive
 
 Uploaded into the verified R&E shared Drive, inside
-`20261121 김우준의 사유`:
+`20261121 연구자의 사유`:
 
 [T2_PHYS04_05_05b_06_20261121_Research_Bundle.zip](https://drive.google.com/file/d/1nIHmzoz0Yk3YUqaaxvbBWH7ztgR2ddo-/view?usp=drivesdk)
 
