@@ -25,4 +25,4 @@ Date: 2026-11-22 KST. Source of external review: [20261121 김세호의 사유](
 6. Avoid GitHub Actions and bot contributions; K047 sealed; ~5GB `CIM dataset.zip` remains untouched.
 
 ## Google Docs authority
-New Nov22 daily log: [20261122 김우준의 사유](https://docs.google.com/document/d/1Zo0Z-Q50o3f7oLvOF-73vKOCQcDGLq5fynmGaStm0kA/edit); Drive [date folder](https://drive.google.com/drive/folders/1wIlGAxjTuhYW0GNoBrjZV2i4t5yHJ3Xf). Old Nov21 review log preserved unchanged.
+New Nov22 daily log: [20261122 연구자의 사유](https://docs.google.com/document/d/1Zo0Z-Q50o3f7oLvOF-73vKOCQcDGLq5fynmGaStm0kA/edit); Drive [date folder](https://drive.google.com/drive/folders/1wIlGAxjTuhYW0GNoBrjZV2i4t5yHJ3Xf). Old Nov21 review log preserved unchanged.
