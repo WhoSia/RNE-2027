@@ -10,4 +10,4 @@
 
 Next gates: G1 event-time invariants and safety; G2 credible dt/rank uncertainty; G3 equivalent external SUMO; G4 independent observed-data forecast; G5 novelty comparison against published robustness/signal coordination work.
 
-Sources: FHWA Traffic Signal Timing Manual Ch. 3 and Ch. 7; SUMO traffic lights, SUMO detector-data comparison; 2026 multi-agent signal coordination survey; 2026 T-REX robustness benchmark. Research artifacts on shared Drive Research OS in '20261105 김우준의 사유'. All commits must be manual user-author, no github-actions[bot].
+Sources: FHWA Traffic Signal Timing Manual Ch. 3 and Ch. 7; SUMO traffic lights, SUMO detector-data comparison; 2026 multi-agent signal coordination survey; 2026 T-REX robustness benchmark. Research artifacts on shared Drive Research OS in '20261105 연구자의 사유'. All commits must be manual user-author, no github-actions[bot].
