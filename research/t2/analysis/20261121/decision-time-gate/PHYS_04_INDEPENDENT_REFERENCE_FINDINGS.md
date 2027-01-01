@@ -45,7 +45,7 @@ Local reference outputs were independently regenerated twice with byte equality.
 The independent reference Python source and all three 48-pair JSON output files were archived together, and the complete ZIP was **uploaded and read back** on the R&E 2027 shared Drive:
 
 - [20261121 research evidence ZIP](https://drive.google.com/file/d/11Fjx0C-xPZMKJrY2S89fOoh709xuPS6A/view?usp=drivesdk)
-- Drive file ID: `11Fjx0C-xPZMKJrY2S89fOoh709xuPS6A`; parent: `20261121 김우준의 사유`
+- Drive file ID: `11Fjx0C-xPZMKJrY2S89fOoh709xuPS6A`; parent: `20261121 연구자의 사유`
 - ZIP size 7301 bytes; local ZIP SHA-256 `ac87c5320e0293ea91296723b92c29dcb62707dc19d2f194aed90a544c934a29` (local, upload bytes not independently re-downloaded).
 
 The source and three complete JSONs are stored in that ZIP, but were **not** committed to GitHub. The new canonical engine study entrypoint is `research/t2/physical_checkpoint_capacity_screen.py`, but has not yet been executed successfully in an environment with an authenticated repository checkout.
