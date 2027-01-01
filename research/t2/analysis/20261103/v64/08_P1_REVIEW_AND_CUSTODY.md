@@ -1,6 +1,6 @@
 # T2 v6.4-P1: Special reviewer decision and custody
 
-Research date 20261103. Canonical folder: shared Research OS 02_RESEARCH_LOG / 20261103 김우준의 사유.
+Research date 20261103. Canonical folder: shared Research OS 02_RESEARCH_LOG / 20261103 연구자의 사유.
 https://drive.google.com/drive/folders/1ju66sCxLLSo2Q_V3CuMg9hW1k_PCSgVd
 Self-contained P1 ZIP: https://drive.google.com/file/d/1jiZf9L9IpcWMQJ-lsnSsCYYuO2oewhZt/view
 SHA-256: 39497defe2ff3f147aefd341bc4289f377b84408956165d9cb829ad65fa94c22
