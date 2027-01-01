@@ -1,6 +1,6 @@
 # T2 v6.4-P0 — 20261103 custody/repro receipt
 
-Shared Research OS Drive folder: 02_RESEARCH_LOG/20261103 김우준의 사유.
+Shared Research OS Drive folder: 02_RESEARCH_LOG/20261103 연구자의 사유.
 Folder: https://drive.google.com/drive/folders/1ju66sCxLLSo2Q_V3CuMg9hW1k_PCSgVd
 Artifact: https://drive.google.com/file/d/1ctxqjwnmmO2mETfkz9Votize5K2Dx81f/view
 Package: T2_v64_P0_field_readiness_policy_value_20261103.zip
