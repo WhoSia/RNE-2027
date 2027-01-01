@@ -19,4 +19,4 @@ Continues [2026-12-25](../20261225/README.md) (CTM junction in `../20261224/ctm`
 
 Summary of what the runs so far allow us to say: [SUMMARY.md](../20261225/SUMMARY.md) (updated 2026-12-26).
 
-Research log: Drive folder "20261226 김우준의 사유".
+Research log: Drive folder "20261226 연구자의 사유".
