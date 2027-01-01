@@ -1,6 +1,6 @@
 # P15 independent peer-review mandate — 김세호 / Claude
 
-Date 2026-11-22 KST. **Role: independent falsifier / reproducibility auditor, NOT implementation owner.** Developer and `main` integrator: 김우준 with ChatGPT assistance. Reviewers must be able to say REJECT and must not optimize for agreement with prior assistant claims.
+Date 2026-11-22 KST. **Role: independent falsifier / reproducibility auditor, NOT implementation owner.** Developer and `main` integrator: 연구자 with ChatGPT assistance. Reviewers must be able to say REJECT and must not optimize for agreement with prior assistant claims.
 
 ## Mandatory source set (read original content, not summaries alone)
 
