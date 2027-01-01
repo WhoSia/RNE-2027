@@ -21,6 +21,15 @@ class TestProtectedPhaseSchedule(unittest.TestCase):
     def test_reject_infeasible(self):
         with self.assertRaises(ValueError):
             PhaseConfig(cycle=110)
+    def test_non_integer_phase_config_rejected(self):
+        for bad in ({"cycle":150.0},{"green_left":54.0},{"green_through":60.0},
+                    {"clearance":3.0},{"cycle":True}):
+            with self.assertRaises(ValueError): PhaseConfig(**bad)
+    def test_non_integer_time_rejected(self):
+        c=PhaseConfig()
+        for bad in (1.0,54.5,True,-1):
+            with self.assertRaises(ValueError): phase_at(bad,c)
+        self.assertEqual(phase_at(54,c),Phase.CLEARANCE)
     def test_clearance_is_not_green(self):
         c=PhaseConfig(order='leading')
         self.assertEqual(phase_at(54,c),Phase.CLEARANCE)
